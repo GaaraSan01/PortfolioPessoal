@@ -19,7 +19,7 @@ class HomeController extends Controller
         require_once ROOT . '/core/Database.php';
         try {
             $pdo = Database::getInstance();
-            $stmt = $pdo->query("SELECT * FROM projects WHERE status = 'published' ORDER BY created_at DESC LIMIT 3");
+            $stmt = $pdo->query("SELECT  id, image, category, title, slug FROM projects WHERE status = 'published' ORDER BY created_at DESC LIMIT 3");
             $projects = $stmt->fetchAll();
         } catch (Exception $e) {
             $projects = [];
