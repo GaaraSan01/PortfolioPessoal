@@ -51,7 +51,6 @@ class BlogController extends Controller
         }
 
         // Converter Markdown para HTML via Parsedown
-        require_once APP_PATH . '/lib/Parsedown.php';
         $parsedown = new Parsedown();
         $parsedown->setSafeMode(true);
         [$post['content_html'], $post['toc']] = self::addHeadingIds($parsedown->text($post['content'] ?? ''));

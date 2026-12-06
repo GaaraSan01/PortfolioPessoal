@@ -6,8 +6,7 @@ class Controller
 
     protected function model($model)
     {
-        if (file_exists(APP_PATH . '/models/' . $model . '.php')) {
-            require_once APP_PATH . '/models/' . $model . '.php';
+        if (class_exists($model)) {
             return new $model();
         }
 

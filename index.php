@@ -9,8 +9,4 @@ define('ROOT', dirname(__FILE__));
 
 require_once ROOT . '/config/config.php';
 
-require_once ROOT . '/core/Autoloader.php';
-
-Autoloader::register();
-
 $app = new App();

@@ -6,8 +6,6 @@
 
 define('ROOT', __DIR__);
 require_once ROOT . '/config/config.php';
-require_once ROOT . '/core/Database.php';
-require_once ROOT . '/core/Seo.php';
 
 header('Content-Type: text/plain; charset=utf-8');
 
