@@ -6,6 +6,19 @@ require dirname(__DIR__) . '/admin/auth.php';
 $n = 0;
 function check(bool $ok): void { global $n; $n++; if (!$ok) { fwrite(STDERR, "FALHOU: check #$n\n"); exit(1); } }
 
+$schema = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+Database::ensureSchema($schema);
+check((int)$schema->query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('users', 'posts', 'projects', 'settings', 'login_attempts')")->fetchColumn() === 5);
+$schema->query('SELECT id, username, password_hash FROM users LIMIT 1');
+putenv('ADMIN_USERNAME=admin');
+putenv('ADMIN_PASSWORD=secret-test');
+Database::ensureAdmin($schema);
+Database::ensureAdmin($schema); // segunda chamada não duplica
+check((int)$schema->query('SELECT COUNT(*) FROM users')->fetchColumn() === 1);
+check(password_verify('secret-test', $schema->query('SELECT password_hash FROM users')->fetchColumn()));
+putenv('ADMIN_USERNAME');
+putenv('ADMIN_PASSWORD');
+
 $pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $pdo->exec("CREATE TABLE projects (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT UNIQUE, image TEXT)");
 
