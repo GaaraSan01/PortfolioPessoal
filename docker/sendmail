@@ -1,0 +1,7 @@
+#!/bin/sh
+# /usr/sbin/sendmail da imagem: entrega o mail() do PHP por SMTP autenticado (variáveis SMTP_*).
+: "${SMTP_HOST:?defina SMTP_HOST para enviar e-mails}"
+port="${SMTP_PORT:-587}"
+[ "$port" = 465 ] && starttls=off || starttls=on # 465 já abre em TLS
+exec msmtp --host="$SMTP_HOST" --port="$port" --tls=on --tls-starttls="$starttls" --timeout=15 \
+    --auth=on --user="$SMTP_USERNAME" --passwordeval='printenv SMTP_PASSWORD' --from="$EMAIL_FROM" "$@"
