@@ -59,15 +59,16 @@ class Controller
             $pdo = Database::getInstance();
             $stmt = $pdo->prepare("SELECT COUNT(*) FROM $table WHERE $where");
             $stmt->execute($params);
-            $totalPages = max(1, (int)ceil($stmt->fetchColumn() / $perPage));
+            $total = (int)$stmt->fetchColumn();
+            $totalPages = max(1, (int)ceil($total / $perPage));
             $page = min(max(1, (int)($_GET['page'] ?? 1)), $totalPages);
             $offset = ($page - 1) * $perPage;
             $stmt = $pdo->prepare("SELECT * FROM $table WHERE $where ORDER BY $order LIMIT $perPage OFFSET $offset");
             $stmt->execute($params);
-            return [$stmt->fetchAll(), $page, $totalPages];
+            return [$stmt->fetchAll(), $page, $totalPages, $total];
         } catch (Exception $e) {
             error_log($e->getMessage());
-            return [[], 1, 1];
+            return [[], 1, 1, 0];
         }
     }
 
@@ -108,15 +109,5 @@ class Controller
     {
         header('Location: ' . url($url));
         exit;
-    }
-
- 
-    protected function sanitize($input)
-    {
-        if (is_array($input)) {
-            return array_map([$this, 'sanitize'], $input);
-        }
-        
-        return htmlspecialchars(trim($input), ENT_QUOTES, 'UTF-8');
     }
 }

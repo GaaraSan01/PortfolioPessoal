@@ -34,7 +34,7 @@
         <?php if (!empty($searchQuery)): ?>
         <div class="blog-search-status reveal-hero delay-3">
             <p>
-                <span class="highlight"><?= count($posts) ?></span> resultado<?= count($posts) !== 1 ? 's' : '' ?> para "<strong><?= View::escape($searchQuery) ?></strong>"
+                <span class="highlight"><?= $totalPosts ?></span> resultado<?= $totalPosts !== 1 ? 's' : '' ?> para "<strong><?= View::escape($searchQuery) ?></strong>"
                 <a href="<?= url('blog') ?>" class="search-clear-link">Limpar filtro</a>
             </p>
         </div>

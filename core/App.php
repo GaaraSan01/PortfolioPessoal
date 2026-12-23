@@ -33,7 +33,7 @@ class App
 
         // 2. Verificar Método
         if (isset($url[1])) {
-            if (method_exists($this->controller, $url[1])) {
+            if (self::isAction($this->controller, $url[1])) {
                 $this->method = $url[1];
                 unset($url[1]);
             } else {
@@ -46,6 +46,14 @@ class App
 
         $this->params = $url ? array_values($url) : [];
         $this->execute();
+    }
+
+    // Só métodos públicos de instância são rotas (helpers, construtor e estáticos dão 404)
+    public static function isAction($controller, string $method): bool
+    {
+        if (!method_exists($controller, $method)) return false;
+        $m = new ReflectionMethod($controller, $method);
+        return $m->isPublic() && !$m->isStatic() && !$m->isConstructor();
     }
 
     private function execute()

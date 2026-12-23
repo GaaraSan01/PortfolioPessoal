@@ -11,7 +11,7 @@
         </div>
         
         <div class="form-col reveal delay-1">
-            <form class="pro-form" id="contactForm">
+            <form class="pro-form" id="contactForm" action="<?= url('contact/send') ?>" method="POST">
                 <!-- Campo Honeypot (proteção anti-spam) - INVISÍVEL -->
                 <input type="text" name="website" style="display: none;" tabindex="-1" autocomplete="off">
                 
