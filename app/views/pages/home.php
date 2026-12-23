@@ -19,7 +19,7 @@
             </div>
         </div>
         <div class="hero-image-container reveal-hero delay-3">
-            <img src="<?= uploads('/img-hero.avif') ?>" alt="" class="hero-img">
+            <img src="<?= asset('img/hero.webp') ?>" alt="Retrato de Vinicius, de jaqueta marrom, diante de uma parede de tijolos" width="864" height="1152" class="hero-img">
         </div>
     </div>
 </header>

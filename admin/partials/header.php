@@ -10,11 +10,9 @@ $body_class = $body_class ?? 'admin-body';
     <title><?= htmlspecialchars($page_title) ?></title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <!-- FAVICON -->
-    <link rel="icon" type="image/png" sizes="32x32" href="<?= uploads('favicon/favicon-32x32.png') ?>">
-    <link rel="icon" type="image/png" sizes="16x16" href="<?= uploads('favicon/favicon-16x16.png') ?>">
-    <link rel="shortcut icon" href="<?= uploads('favicon/favicon.ico') ?>" type="image/x-icon">
-    <link rel="apple-touch-icon" sizes="180x180" href="<?= uploads('favicon/apple-touch-icon.png') ?>">
-    <link rel="manifest" href="<?= uploads('favicon/site.webmanifest') ?>">
+    <link rel="icon" href="<?= asset('img/favicon.ico') ?>" sizes="32x32">
+    <link rel="icon" href="<?= asset('img/favicon.svg') ?>" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="<?= asset('img/apple-touch-icon.png') ?>">
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700;800&family=Inter:wght@400;500&family=JetBrains+Mono&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= BASE_URL ?>/admin/assets/css/admin.css?v=<?= filemtime(ADMIN_PATH . '/assets/css/admin.css') ?>">
     <?php if (!empty($extra_css)): ?>
