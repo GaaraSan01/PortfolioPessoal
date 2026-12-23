@@ -76,6 +76,26 @@ try { $contact->send(); check(false); } catch (Error $e) {
     check(array_keys(json_decode($e->getMessage(), true)['errors']) === ['mensagem']);
 }
 
+// Erro fatal no envio (ex.: mail() desativado): responde JSON, guarda a mensagem e registra o motivo
+$stub = new class extends ContactModel {
+    public $logged = [];
+    public function sendEmail($data) { throw new Error('mail indisponivel'); }
+    public function logSubmission($data, $success) { $this->logged[] = [$data['mensagem'], $success]; }
+};
+$contact = new class($stub) extends ContactController {
+    public function __construct(private $stub) { parent::__construct(); }
+    protected function model($model) { return $this->stub; }
+    protected function json($data, $statusCode = 200) { throw new Error((string)$statusCode); }
+};
+$oldLog = ini_set('error_log', $log = tempnam(sys_get_temp_dir(), 'vh'));
+try { $contact->send(); check(false); } catch (Error $e) { check($e->getMessage() === '400'); }
+$_POST['mensagem'] = 'mensagem valida';
+try { $contact->send(); check(false); } catch (Error $e) { check($e->getMessage() === '500'); }
+ini_set('error_log', (string)$oldLog);
+check($stub->logged === [['mensagem valida', false]]);
+check(str_contains(file_get_contents($log), 'mail indisponivel'));
+unlink($log);
+
 // E-mail: texto do visitante escapado uma única vez
 $html = (new ReflectionMethod(ContactModel::class, 'getEmailTemplate'))->invoke(new ContactModel, ['mensagem' => '<b>oi</b>'] + $_POST);
 check(str_contains($html, 'Joana D&#039;Arc') && str_contains($html, '&lt;b&gt;oi') && !str_contains($html, '&amp;'));

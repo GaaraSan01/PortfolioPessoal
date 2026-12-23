@@ -65,7 +65,12 @@ class ContactController extends Controller
                 ], 400);
             }
 
-            $emailSent = $this->contactModel->sendEmail($data);
+            try {
+                $emailSent = $this->contactModel->sendEmail($data);
+            } catch (Throwable $e) { // ex.: mail() desativado na hospedagem lança Error
+                error_log('Contact Form Error: ' . $e->getMessage());
+                $emailSent = false;
+            }
 
             if ($emailSent) {
                 $this->registerSubmission();
