@@ -10,6 +10,11 @@ RUN a2enmod rewrite headers expires deflate
 # Adicione outras extensões aqui se precisar (ex: pdo_mysql, gd)
 RUN docker-php-ext-install pdo pdo_mysql
 
+# E-mail: a imagem não tem sendmail, então o mail() do PHP sai por SMTP via msmtp (variáveis SMTP_*)
+RUN apt-get update && apt-get install -y --no-install-recommends msmtp ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY docker/sendmail /usr/sbin/sendmail
+RUN chmod 755 /usr/sbin/sendmail
+
 # Define o diretório de trabalho
 WORKDIR /var/www/html
 

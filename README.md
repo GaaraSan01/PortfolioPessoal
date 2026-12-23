@@ -64,6 +64,7 @@ meu-portfolio/
 ├── .htaccess                # URL Rewriting, cache, segurança e compressão
 ├── Dockerfile               # Containerização com PHP 8.2 + Apache
 ├── docker-compose.yml       # Orquestração de containers
+├── docker/sendmail          # Envia o mail() do PHP por SMTP (msmtp)
 ├── robots.txt               # Configuração de crawlers
 │
 ├── config/
@@ -333,7 +334,11 @@ php -S localhost:8000
 | Variável | Descrição | Exemplo |
 |----------|-----------|---------|
 | `EMAIL_TO` | Email para receber mensagens de contato | `seu@email.com` |
-| `EMAIL_FROM` | Email remetente | `noreply@seusite.com` |
+| `EMAIL_FROM` | Email remetente (precisa ser aceito pela conta SMTP) | `noreply@seusite.com` |
+| `SMTP_HOST` | Servidor SMTP (só na imagem Docker) | `smtp.seuprovedor.com` |
+| `SMTP_PORT` | `587` (STARTTLS) ou `465` (TLS direto) | `587` |
+| `SMTP_USERNAME` | Usuário da conta SMTP | `noreply@seusite.com` |
+| `SMTP_PASSWORD` | Senha da conta SMTP | ` ` |
 | `SECRET_KEY` | Chave secreta para tokens CSRF | `sua-chave-aleatoria` |
 | `BASE_URL` | URL base do site | `https://seusite.com` |
 | `ENVIRONMENT` | Ambiente de execução | `development` ou `production` |

@@ -119,7 +119,7 @@ Options +FollowSymLinks
 <IfModule mod_rewrite.c>
     RewriteEngine On
     # Bloquear /app, /core, /config e pastas ocultas (.git etc.), exceto .well-known (renovação de SSL)
-    RewriteRule ^(app|core|config|logs|sql|dev|\.(?!well-known/)[^/]+)/ - [F,L]
+    RewriteRule ^(app|core|config|logs|sql|dev|docker|\.(?!well-known/)[^/]+)/ - [F,L]
 </IfModule>
 
 # Headers de segurança
