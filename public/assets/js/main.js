@@ -354,7 +354,7 @@ if (form) {
 
         try {
             // Envia para o controller MVC
-            const response = await fetch('contact/send', {
+            const response = await fetch('/contact/send', {
                 method: 'POST',
                 body: formData
             });

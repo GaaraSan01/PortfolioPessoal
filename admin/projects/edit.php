@@ -105,6 +105,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 render:
+// Em erro, mantém o que foi digitado
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $project = $_POST + ($project ?? []);
+    $project['technologies'] = array_map('trim', explode(',', $_POST['technologies'] ?? ''));
+}
 $pageTitle = $isEdit ? 'Editar Projeto' : 'Novo Projeto';
 ?>
 <?php

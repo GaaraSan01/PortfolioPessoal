@@ -60,4 +60,9 @@ check(!str_contains(asset('nao/existe.css'), '?v='));
 check(array_column($toc, 'id') === ['introducao', 'introducao-2', 's-2024']);
 check(str_contains($html, '<h3 id="introducao-2">'));
 
+// .htaccess: pastas ocultas bloqueadas, .well-known e assets liberados
+preg_match('/RewriteRule (\^\(app\S+)/', file_get_contents(ROOT . '/.htaccess'), $m);
+foreach (['.git/config', '.claude/launch.json', 'core/App.php'] as $p) check(preg_match("#$m[1]#", $p) === 1);
+foreach (['.well-known/acme-challenge/x', 'public/assets/css/style.css'] as $p) check(preg_match("#$m[1]#", $p) === 0);
+
 echo "OK: $n checks\n";

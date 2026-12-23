@@ -84,6 +84,11 @@ class ContactModel extends Model
             $success ? 'SUCCESS' : 'FAILED'
         );
 
+        // Sem e-mail, o log é a única cópia da mensagem; JSON mantém tudo em uma linha
+        if (!$success) {
+            $logEntry .= json_encode($data, JSON_UNESCAPED_UNICODE) . "\n";
+        }
+
         file_put_contents($logFile, $logEntry, FILE_APPEND);
     }
 }
