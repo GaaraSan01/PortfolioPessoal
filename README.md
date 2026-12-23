@@ -108,6 +108,7 @@ meu-portfolio/
 └── public/
     ├── assets/
     │   ├── css/style.css    # Stylesheet principal (~45KB)
+    │   ├── img/             # Foto do hero e favicon
     │   └── js/main.js       # JavaScript principal (~13KB)
     ├── uploads/             # Uploads de imagens (projetos, blog, etc.)
     └── sitemap.php          # Gerador dinâmico de sitemap XML
