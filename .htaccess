@@ -118,8 +118,8 @@ Options +FollowSymLinks
 # Proteger diretórios sensíveis
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    # Bloquear acesso direto a /app, /core, /config
-    RewriteRule ^(app|core|config|logs|sql|dev|\.claude|\.github)/ - [F,L]
+    # Bloquear /app, /core, /config e pastas ocultas (.git etc.), exceto .well-known (renovação de SSL)
+    RewriteRule ^(app|core|config|logs|sql|dev|\.(?!well-known/)[^/]+)/ - [F,L]
 </IfModule>
 
 # Headers de segurança

@@ -82,6 +82,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 render:
+// Em erro, mantém o que foi digitado
+if ($_SERVER['REQUEST_METHOD'] === 'POST') $post = $_POST + ($post ?? []);
 $pageTitle = $isEdit ? 'Editar Post' : 'Novo Post';
 ?>
 <?php

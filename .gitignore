@@ -24,6 +24,7 @@
 # LOGS E CACHE
 logs/
 *.log
+contact-log.txt
 error_log
 cache/
 temp/

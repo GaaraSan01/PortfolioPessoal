@@ -16,6 +16,7 @@ class Autoloader
             ROOT . '/core/' . $className . '.php',
             ROOT . '/app/controllers/' . $className . '.php',
             ROOT . '/app/models/' . $className . '.php',
+            ROOT . '/app/lib/' . $className . '.php',
         ];
 
         foreach ($paths as $path) {

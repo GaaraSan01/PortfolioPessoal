@@ -5,8 +5,6 @@ define('ROOT', dirname(__DIR__));
 
 // Carregar config global do site para usar constantes (BASE_URL, etc.)
 require_once ROOT . '/config/config.php';
-require_once ROOT . '/core/Database.php';
-require_once ROOT . '/core/Seo.php';
 
 // Credenciais agora são validadas através do banco de dados (tabela users)
 

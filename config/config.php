@@ -168,3 +168,7 @@ function json($data, $statusCode = 200) {
     echo json_encode($data, JSON_UNESCAPED_UNICODE);
     exit;
 }
+
+// Todo entry point já carrega este arquivo. Classes em core/, app/controllers, app/models e app/lib resolvem sozinhas.
+require_once ROOT . '/core/Autoloader.php';
+Autoloader::register();

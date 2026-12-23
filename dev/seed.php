@@ -7,7 +7,6 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
 define('ROOT', dirname(__DIR__));
 require_once ROOT . '/config/config.php';
-require_once ROOT . '/core/Database.php';
 
 if (ENVIRONMENT === 'production') exit("Recusado: ENVIRONMENT=production\n");
 

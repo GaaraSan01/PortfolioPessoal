@@ -16,7 +16,6 @@ class HomeController extends Controller
 
     private function getProjects()
     {
-        require_once ROOT . '/core/Database.php';
         try {
             $pdo = Database::getInstance();
             $stmt = $pdo->query("SELECT  id, image, category, title, slug FROM projects WHERE status = 'published' ORDER BY created_at DESC LIMIT 3");

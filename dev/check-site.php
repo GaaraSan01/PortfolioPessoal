@@ -4,8 +4,6 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
 define('ROOT', dirname(__DIR__));
 require ROOT . '/config/config.php';
-require ROOT . '/core/Autoloader.php';
-Autoloader::register();
 $n = 0;
 function check(bool $ok): void { global $n; $n++; if (!$ok) { fwrite(STDERR, "FALHOU: check #$n\n"); exit(1); } }
 
@@ -50,6 +48,9 @@ $_GET = [];
 [$rows, , $total] = $c->paginate('posts', "status = 'published' AND content LIKE ?", ['%redis%'], 'date_iso DESC', 6);
 check(count($rows) === 1 && $rows[0]['slug'] === 'p3' && $total === 1);
 
+// Autoload: core, model e lib sem require manual
+check(class_exists('Database') && class_exists('ContactModel') && class_exists('Parsedown'));
+
 // asset(): versão pelo filemtime quando o arquivo existe
 check(str_ends_with(asset('css/style.css'), '?v=' . filemtime(ROOT . '/public/assets/css/style.css')));
 check(!str_contains(asset('nao/existe.css'), '?v='));
@@ -78,5 +79,10 @@ try { $contact->send(); check(false); } catch (Error $e) {
 // E-mail: texto do visitante escapado uma única vez
 $html = (new ReflectionMethod(ContactModel::class, 'getEmailTemplate'))->invoke(new ContactModel, ['mensagem' => '<b>oi</b>'] + $_POST);
 check(str_contains($html, 'Joana D&#039;Arc') && str_contains($html, '&lt;b&gt;oi') && !str_contains($html, '&amp;'));
+
+// .htaccess: pastas ocultas bloqueadas, .well-known e assets liberados
+preg_match('/RewriteRule (\^\(app\S+)/', file_get_contents(ROOT . '/.htaccess'), $m);
+foreach (['.git/config', '.claude/launch.json', 'core/App.php'] as $p) check(preg_match("#$m[1]#", $p) === 1);
+foreach (['.well-known/acme-challenge/x', 'public/assets/css/style.css'] as $p) check(preg_match("#$m[1]#", $p) === 0);
 
 echo "OK: $n checks\n";
