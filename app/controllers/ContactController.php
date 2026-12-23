@@ -76,14 +76,13 @@ class ContactController extends Controller
                     'message' => 'Mensagem enviada! Vou responder no seu e-mail em breve.'
                 ]);
             } else {
+                $this->contactModel->logSubmission($data, false);
                 throw new Exception('Falha ao enviar o email');
             }
 
         } catch (Exception $e) {
             
-            if (ENVIRONMENT === 'development') {
-                error_log('Contact Form Error: ' . $e->getMessage());
-            }
+            error_log('Contact Form Error: ' . $e->getMessage());
 
             $this->json([
                 'success' => false,
