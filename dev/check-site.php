@@ -36,8 +36,8 @@ check($c->findPublishedBySlug('posts', 'rascunho') === null);
 $_SESSION = [];
 
 // Paginação no SQL: 8 publicados (rascunho fora), 6 por página, mais novo primeiro
-[$rows, $page, $total] = $c->paginate('posts', "status = 'published'", [], 'date_iso DESC', 6);
-check(count($rows) === 6 && $page === 1 && $total === 2 && $rows[0]['slug'] === 'p8');
+[$rows, $page, $total, $count] = $c->paginate('posts', "status = 'published'", [], 'date_iso DESC', 6);
+check($count === 8 && count($rows) === 6 && $page === 1 && $total === 2 && $rows[0]['slug'] === 'p8');
 $_GET['page'] = '2';
 [$rows, $page] = $c->paginate('posts', "status = 'published'", [], 'date_iso DESC', 6);
 check(count($rows) === 2 && $page === 2);
@@ -59,6 +59,46 @@ check(!str_contains(asset('nao/existe.css'), '?v='));
 [$html, $toc] = BlogController::addHeadingIds('<h2>Introdução</h2><h3>Introdução</h3><h2>2024</h2>');
 check(array_column($toc, 'id') === ['introducao', 'introducao-2', 's-2024']);
 check(str_contains($html, '<h3 id="introducao-2">'));
+
+// Rotas: só ações públicas; privados, herdados, estáticos e construtor dão 404
+check(App::isAction(new BlogController, 'post') && App::isAction(new ContactController, 'send'));
+foreach (['getProjects', 'redirect', 'nada'] as $m) check(!App::isAction(new HomeController, $m));
+foreach (['addHeadingIds', '__construct'] as $m) check(!App::isAction(new BlogController, $m));
+
+// Contato: apóstrofo no nome é válido (a mensagem curta impede o envio do e-mail)
+$contact = new class extends ContactController {
+    protected function json($data, $statusCode = 200) { throw new Error(json_encode($data)); }
+};
+$_SERVER['REQUEST_METHOD'] = 'POST';
+$_SERVER['REMOTE_ADDR'] = '203.0.113.9';
+$_POST = ['nome' => "Joana D'Arc", 'number' => '(41) 99999-1234', 'email' => 'a@b.com', 'mensagem' => 'curta'];
+try { $contact->send(); check(false); } catch (Error $e) {
+    check(array_keys(json_decode($e->getMessage(), true)['errors']) === ['mensagem']);
+}
+
+// Erro fatal no envio (ex.: mail() desativado): responde JSON, guarda a mensagem e registra o motivo
+$stub = new class extends ContactModel {
+    public $logged = [];
+    public function sendEmail($data) { throw new Error('mail indisponivel'); }
+    public function logSubmission($data, $success) { $this->logged[] = [$data['mensagem'], $success]; }
+};
+$contact = new class($stub) extends ContactController {
+    public function __construct(private $stub) { parent::__construct(); }
+    protected function model($model) { return $this->stub; }
+    protected function json($data, $statusCode = 200) { throw new Error((string)$statusCode); }
+};
+$oldLog = ini_set('error_log', $log = tempnam(sys_get_temp_dir(), 'vh'));
+try { $contact->send(); check(false); } catch (Error $e) { check($e->getMessage() === '400'); }
+$_POST['mensagem'] = 'mensagem valida';
+try { $contact->send(); check(false); } catch (Error $e) { check($e->getMessage() === '500'); }
+ini_set('error_log', (string)$oldLog);
+check($stub->logged === [['mensagem valida', false]]);
+check(str_contains(file_get_contents($log), 'mail indisponivel'));
+unlink($log);
+
+// E-mail: texto do visitante escapado uma única vez
+$html = (new ReflectionMethod(ContactModel::class, 'getEmailTemplate'))->invoke(new ContactModel, ['mensagem' => '<b>oi</b>'] + $_POST);
+check(str_contains($html, 'Joana D&#039;Arc') && str_contains($html, '&lt;b&gt;oi') && !str_contains($html, '&amp;'));
 
 // .htaccess: pastas ocultas bloqueadas, .well-known e assets liberados
 preg_match('/RewriteRule (\^\(app\S+)/', file_get_contents(ROOT . '/.htaccess'), $m);

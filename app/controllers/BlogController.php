@@ -19,7 +19,7 @@ class BlogController extends Controller
             $where .= " AND (title LIKE ? OR excerpt LIKE ? OR category LIKE ? OR content LIKE ?)";
             $params = array_fill(0, 4, '%' . $searchQuery . '%');
         }
-        [$postsPaginated, $page, $totalPages] = $this->paginate('posts', $where, $params, 'date_iso DESC', 6);
+        [$postsPaginated, $page, $totalPages, $totalPosts] = $this->paginate('posts', $where, $params, 'date_iso DESC', 6);
 
         $data = [
             'title'           => $searchQuery ? "Pesquisa: {$searchQuery} | Blog" : 'Blog',
@@ -29,6 +29,7 @@ class BlogController extends Controller
             'posts'           => $postsPaginated,
             'currentPage'     => $page,
             'totalPages'      => $totalPages,
+            'totalPosts'      => $totalPosts,
             'searchQuery'     => $searchQuery
         ];
 

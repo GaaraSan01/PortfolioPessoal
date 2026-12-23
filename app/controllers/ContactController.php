@@ -47,11 +47,12 @@ class ContactController extends Controller
                 ], 429);
             }
 
+            // Texto cru: o escape de HTML é feito no template do e-mail
             $data = [
-                'nome' => $this->sanitize($_POST['nome'] ?? ''),
-                'number' => $this->sanitize($_POST['number'] ?? ''),
-                'email' => $this->sanitize($_POST['email'] ?? ''),
-                'mensagem' => $this->sanitize($_POST['mensagem'] ?? '')
+                'nome' => trim((string)($_POST['nome'] ?? '')),
+                'number' => trim((string)($_POST['number'] ?? '')),
+                'email' => trim((string)($_POST['email'] ?? '')),
+                'mensagem' => trim((string)($_POST['mensagem'] ?? ''))
             ];
 
             $validation = $this->contactModel->validate($data);
@@ -64,7 +65,12 @@ class ContactController extends Controller
                 ], 400);
             }
 
-            $emailSent = $this->contactModel->sendEmail($data);
+            try {
+                $emailSent = $this->contactModel->sendEmail($data);
+            } catch (Throwable $e) { // ex.: mail() desativado na hospedagem lança Error
+                error_log('Contact Form Error: ' . $e->getMessage());
+                $emailSent = false;
+            }
 
             if ($emailSent) {
                 $this->registerSubmission();

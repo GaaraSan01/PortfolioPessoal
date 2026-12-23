@@ -56,7 +56,7 @@ class ContactModel extends Model
             'MIME-Version: 1.0',
             'Content-Type: text/html; charset=UTF-8',
             'From: ' . EMAIL_FROM_NAME . ' <' . EMAIL_FROM . '>',
-            'Reply-To: ' . $replyName . ' <' . $data['email'] . '>',
+            'Reply-To: "' . addcslashes($replyName, '"\\') . '" <' . $data['email'] . '>',
             'X-Mailer: PHP/' . phpversion(),
             'X-Priority: 1',
             'Importance: High'
