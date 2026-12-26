@@ -1,5 +1,6 @@
 <header class="admin-topbar">
     <div class="topbar-left">
+        <button type="button" class="admin-menu-toggle" aria-controls="admin-sidebar" aria-expanded="false">Menu</button>
         <h1 class="page-title"><?= htmlspecialchars($pageTitle ?? 'Admin') ?></h1>
     </div>
     <div class="topbar-right">

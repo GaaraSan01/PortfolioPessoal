@@ -117,4 +117,63 @@ ProjectGallery::delete($pdo, 1);
 check(ProjectGallery::get($pdo, 1)['images'] === []);
 $_POST = [];
 
+// Melhorias do painel: ordem, filtros, mídia e backup
+$schema->exec("INSERT INTO projects (slug, title, category, status, created_at) VALUES
+ ('antigo','Projeto antigo','Web','published','2024-01-01 00:00:00'),
+ ('novo','Projeto novo','Design','published','2025-01-01 00:00:00')");
+ProjectDisplay::save($schema, 1, 1, 2);
+check(ProjectDisplay::get($schema, 1) === ['featured' => 1, 'sort_order' => 2]);
+check($schema->query('SELECT slug FROM projects ORDER BY ' . ProjectDisplay::ORDER_SQL)->fetchColumn() === 'antigo');
+ProjectDisplay::delete($schema, 1);
+check($schema->query('SELECT slug FROM projects ORDER BY ' . ProjectDisplay::ORDER_SQL)->fetchColumn() === 'novo');
+
+$_GET = ['q' => 'clinica', 'status' => 'draft', 'page' => '9'];
+$listItems = [];
+for ($i = 0; $i < 12; $i++) $listItems[] = ['title' => 'Clínica ' . $i, 'category' => 'Web', 'status' => 'draft'];
+$listItems[] = ['title' => 'Clínica publicada', 'category' => 'Web', 'status' => 'published'];
+$listed = admin_list($listItems);
+check($listed['total'] === 12 && $listed['pages'] === 2 && $listed['page'] === 2 && count($listed['items']) === 2);
+$_GET = [];
+check(admin_reading_time(str_repeat('palavra ', 401)) === 3);
+check(admin_status('draft') === 'Rascunho' && admin_status('published') === 'Publicado');
+
+$testImage = 'check-' . bin2hex(random_bytes(4)) . '.png';
+if (extension_loaded('gd') && function_exists('imagewebp')) {
+    $im = imagecreatetruecolor(1000, 500);
+    imagepng($im, UPLOADS_PATH . '/' . $testImage);
+    $optimized = Media::optimize($testImage);
+    try {
+        check(str_ends_with($optimized, '.webp'));
+        check(is_file(UPLOADS_PATH . '/thumbs/' . $optimized . '.webp'));
+        check(str_contains(Media::srcset($optimized), 'srcset='));
+        $schema->prepare('INSERT INTO posts (slug, title, date, content) VALUES (?, ?, ?, ?)')->execute(['imagem', 'Imagem', '2026-01-01', '![](' . $optimized . ')']);
+        delete_upload($schema, $optimized);
+        check(is_file(UPLOADS_PATH . '/' . $optimized));
+        $schema->exec("DELETE FROM posts WHERE slug = 'imagem'");
+        delete_upload($schema, $optimized);
+        check(!is_file(UPLOADS_PATH . '/' . $optimized));
+        check(!is_file(UPLOADS_PATH . '/thumbs/' . $optimized . '.webp'));
+    } finally {
+        Media::remove($optimized);
+        Media::remove($testImage);
+    }
+}
+check(!Media::validName('../config.php') && !Media::validName('arquivo.php'));
+
+$backupPath = Backup::create($schema);
+try {
+    $zip = file_get_contents($backupPath);
+    check(substr($zip, 0, 4) === "PK\x03\x04" && str_contains($zip, 'database.json'));
+    if (class_exists('ZipArchive')) {
+        $archive = new ZipArchive();
+        check($archive->open($backupPath) === true);
+        $backupData = json_decode($archive->getFromName('database.json'), true);
+        check(count($backupData['tables']['projects']) === 2);
+        check(!isset($backupData['tables']['users']));
+        $archive->close();
+    }
+} finally {
+    @unlink($backupPath);
+}
+
 echo "OK ($n checks)\n";

@@ -50,7 +50,7 @@
         <div class="project-list">
             <?php foreach ($projects as $project): ?>
             <a href="<?= View::escape($project['url']) ?>" class="project-item hover-trigger reveal" data-image="<?= View::escape($project['image']) ?>">
-                <img class="project-thumb" src="<?= View::escape($project['image']) ?>" alt="" loading="lazy">
+                <img class="project-thumb" src="<?= View::escape($project['image']) ?>" alt="" loading="lazy"<?= $project['image_attrs'] ?? '' ?>>
                 <div class="project-details">
                     <span class="project-num"><?= View::escape($project['num']) ?></span>
                     <h3><?= View::escape($project['title']) ?></h3>

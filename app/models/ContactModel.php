@@ -72,6 +72,22 @@ class ContactModel extends Model
         return ob_get_clean();
     }
 
+    const RETENTION_DAYS = 180;
+
+    public static function prune(PDO $pdo): void
+    {
+        $pdo->prepare('DELETE FROM contact_messages WHERE created_at < ?')
+            ->execute([date('Y-m-d H:i:s', strtotime('-' . self::RETENTION_DAYS . ' days'))]);
+    }
+
+    public function store(array $data, bool $emailSent): void
+    {
+        $pdo = Database::getInstance();
+        self::prune($pdo);
+        $pdo->prepare('INSERT INTO contact_messages (name, email, phone, message, email_sent, is_read, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)')
+            ->execute([$data['nome'], $data['email'], $data['number'], $data['mensagem'], $emailSent ? 1 : 0, date('Y-m-d H:i:s')]);
+    }
+
     public function logSubmission($data, $success)
     {
         $logFile = ROOT . '/contact-log.txt';

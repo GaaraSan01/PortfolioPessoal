@@ -8,7 +8,9 @@ RUN a2enmod rewrite headers expires deflate
 
 # Instala extensões do PHP recomendadas (opcional, mas comum para projetos PHP)
 # Adicione outras extensões aqui se precisar (ex: pdo_mysql, gd)
-RUN docker-php-ext-install pdo pdo_mysql
+RUN apt-get update && apt-get install -y --no-install-recommends libjpeg62-turbo-dev libpng-dev libwebp-dev \
+    && docker-php-ext-configure gd --with-jpeg --with-webp \
+    && docker-php-ext-install pdo pdo_mysql gd
 
 # E-mail: a imagem não tem sendmail, então o mail() do PHP sai por SMTP via msmtp (variáveis SMTP_*)
 RUN apt-get update && apt-get install -y --no-install-recommends msmtp ca-certificates && rm -rf /var/lib/apt/lists/*

@@ -13,7 +13,7 @@ foreach (array_keys(Seo::PAGES) as $page) {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!csrf_check()) {
-        $errors[] = 'Token inválido. Tente novamente.';
+        $errors[] = admin_upload_overflow() ? 'O envio excedeu o tamanho permitido. ' . Media::limitText() : 'Token inválido. Tente novamente.';
     } else {
         $in = $_POST['seo'] ?? [];
         $values = [];
@@ -132,7 +132,8 @@ include dirname(__DIR__) . '/partials/header.php';
                 <label for="site-og">Arquivo ou URL</label>
                 <input type="text" id="site-og" name="seo[site.og_image]" value="<?= htmlspecialchars($val('site.og_image')) ?>" style="margin-bottom: 8px;">
                 <input type="file" name="og_image_file" accept="image/*" aria-label="Enviar nova imagem de compartilhamento">
-                <small>Recomendado: 1200 × 630 px, JPG ou PNG.</small>
+                <div class="media-actions"><button type="button" class="btn-sm" data-media-pick="og">Escolher da biblioteca</button></div>
+                <small>Recomendado: 1200 × 630 px, JPG ou PNG. <?= Media::limitText() ?></small>
             </div>
         </div>
     </fieldset>

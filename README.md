@@ -323,6 +323,15 @@ O painel admin é uma aplicação independente dentro do projeto, com:
 - **Design dark-theme** profissional com a identidade visual do portfólio
 - **Responsivo** — Funciona em desktop e dispositivos móveis
 - Indexação bloqueada via `<meta name="robots" content="noindex, nofollow">`
+- **Busca, filtros e paginação** nas listas de projetos e posts, com publicação rápida
+- **Destaques e ordem dos projetos**, definidos na edição de cada projeto
+- **Rascunho automático no navegador** durante a edição; o conteúdo só é enviado ao site ao salvar o formulário ou usar Ctrl+S. Novos conteúdos começam como rascunho
+- **Biblioteca de mídia** para enviar e reutilizar imagens. Com a extensão GD, os uploads são otimizados e recebem miniaturas
+- **Mensagens de contato**, armazenadas por até 180 dias
+- **Backup** em ZIP com os dados em `database.json` e as imagens em `uploads/`. O backup não inclui a conta de administrador nem o arquivo `.env`
+- **Troca de senha** em Minha conta
+
+As tabelas `project_display` e `contact_messages` são criadas automaticamente ao conectar ao banco.
 
 ---
 

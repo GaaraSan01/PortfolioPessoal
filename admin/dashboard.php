@@ -89,9 +89,9 @@ include __DIR__ . '/partials/header.php';
                     <tbody>
                     <?php foreach (array_slice($projects, 0, 5) as $p): ?>
                     <tr>
-                        <td><?= htmlspecialchars($p['title']) ?></td>
+                        <td><a class="admin-title-link" href="<?= admin_url('projects/edit.php?id=' . (int)$p['id']) ?>"><?= htmlspecialchars($p['title']) ?></a></td>
                         <td><?= htmlspecialchars($p['category'] ?? '—') ?></td>
-                        <td><span class="badge <?= ($p['status'] ?? 'draft') === 'published' ? 'badge-green' : 'badge-gray' ?>"><?= htmlspecialchars($p['status'] ?? 'draft') ?></span></td>
+                        <td><span class="badge <?= ($p['status'] ?? 'draft') === 'published' ? 'badge-green' : 'badge-gray' ?>"><?= admin_status($p['status'] ?? 'draft') ?></span></td>
                     </tr>
                     <?php endforeach; ?>
                     </tbody>
@@ -107,9 +107,9 @@ include __DIR__ . '/partials/header.php';
                     <tbody>
                     <?php foreach (array_slice($posts, 0, 5) as $p): ?>
                     <tr>
-                        <td><?= htmlspecialchars($p['title']) ?></td>
+                        <td><a class="admin-title-link" href="<?= admin_url('posts/edit.php?id=' . (int)$p['id']) ?>"><?= htmlspecialchars($p['title']) ?></a></td>
                         <td><?= htmlspecialchars($p['category'] ?? '—') ?></td>
-                        <td><span class="badge <?= ($p['status'] ?? 'draft') === 'published' ? 'badge-green' : 'badge-gray' ?>"><?= htmlspecialchars($p['status'] ?? 'draft') ?></span></td>
+                        <td><span class="badge <?= ($p['status'] ?? 'draft') === 'published' ? 'badge-green' : 'badge-gray' ?>"><?= admin_status($p['status'] ?? 'draft') ?></span></td>
                     </tr>
                     <?php endforeach; ?>
                     </tbody>

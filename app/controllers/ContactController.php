@@ -72,7 +72,15 @@ class ContactController extends Controller
                 $emailSent = false;
             }
 
-            if ($emailSent) {
+            $stored = false;
+            try {
+                $this->contactModel->store($data, (bool)$emailSent);
+                $stored = true;
+            } catch (Throwable $e) {
+                error_log('Contact storage error: ' . $e->getMessage());
+            }
+
+            if ($emailSent || $stored) {
                 $this->registerSubmission();
 
                 $this->contactModel->logSubmission($data, true);

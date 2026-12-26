@@ -11,7 +11,7 @@ class ProjectsController extends Controller
 
     public function index()
     {
-        [$rows, $page, $totalPages] = $this->paginate('projects', "status = 'published'", [], 'created_at DESC', 6);
+        [$rows, $page, $totalPages] = $this->paginate('projects', "status = 'published'", [], ProjectDisplay::ORDER_SQL, 6);
         $projectsPaginated = array_map([$this, 'withImageUrl'], $rows);
 
         $data = [
@@ -59,6 +59,7 @@ class ProjectsController extends Controller
     {
         $img = $p['image'] ?? '';
         $p['image_url'] = filter_var($img, FILTER_VALIDATE_URL) ? $img : uploads('/' . ltrim($img, '/'));
+        $p['image_attrs'] = Media::srcset((string)$img);
         $p['technologies'] = json_decode($p['technologies'] ?? '[]', true) ?: [];
         return $p;
     }

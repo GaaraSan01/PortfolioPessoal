@@ -20,7 +20,7 @@ if ($id) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!csrf_check()) { $errors[] = 'Token inválido.'; goto render; }
+    if (!csrf_check()) { $errors[] = admin_upload_overflow() ? 'O envio excedeu o tamanho permitido. ' . Media::limitText() : 'Token inválido.'; goto render; }
 
     $title        = trim($_POST['title'] ?? '');
     $category     = trim($_POST['category'] ?? '');
@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $date_display = format_post_date($date_iso);
     $excerpt      = trim($_POST['excerpt'] ?? '');
     $content      = $_POST['content'] ?? '';
-    $reading_time = (int)($_POST['reading_time'] ?? 5);
+    $reading_time = admin_reading_time(is_string($content) ? $content : '');
     $status       = in_array($_POST['status'] ?? '', ['published', 'draft'], true) ? $_POST['status'] : 'draft';
 
     if (!$title)   $errors[] = 'Título é obrigatório.';
@@ -39,6 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (empty($errors)) {
         try {
             $pdo = Database::getInstance();
+            $pdo->beginTransaction();
             if ($isEdit) {
                 // Slug fica fixo na edição para não quebrar URLs já publicadas
                 $stmt = $pdo->prepare("UPDATE posts SET title = ?, category = ?, date = ?, date_iso = ?, excerpt = ?, content = ?, reading_time = ?, status = ? WHERE id = ?");
@@ -71,10 +72,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $id = $pdo->lastInsertId();
             }
             Seo::save(seo_fields_from_post("post.$id"));
+            $pdo->commit();
+            $_SESSION['admin_saved_form'] = 'posts:' . ($isEdit ? $id : 'new');
             $_SESSION['flash'] = ['type' => 'success', 'msg' => 'Post salvo com sucesso.'];
             header('Location: ' . admin_url('posts/index.php'));
             exit;
         } catch (Exception $e) {
+            if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
+            if (!$isEdit) $id = null;
             error_log('Admin posts save: ' . $e->getMessage());
             $errors[] = 'Erro ao salvar no banco de dados.';
         }
@@ -104,48 +109,60 @@ include dirname(__DIR__) . '/partials/header.php';
         <div class="admin-alert error"><?= implode('<br>', array_map('htmlspecialchars', $errors)) ?></div>
         <?php endif; ?>
 
-        <form method="POST" class="admin-form" id="postForm">
+        <form method="POST" class="admin-form" id="postForm" data-autosave="posts:<?= $isEdit ? (int)$id : 'new' ?>">
             <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
 
             <div class="form-grid-2">
                 <div class="form-group" style="grid-column: 1/-1;">
-                    <label>Título *</label>
-                    <input type="text" name="title" value="<?= htmlspecialchars($post['title'] ?? '') ?>" required>
+                    <label for="post-title">Título *</label>
+                    <input type="text" id="post-title" name="title" value="<?= htmlspecialchars($post['title'] ?? '') ?>" required>
                 </div>
                 <div class="form-group">
-                    <label>Categoria</label>
-                    <input type="text" name="category" placeholder="Tecnologia, Design, Dev..." value="<?= htmlspecialchars($post['category'] ?? '') ?>">
+                    <label for="post-category">Categoria</label>
+                    <input type="text" id="post-category" name="category" placeholder="Tecnologia, Design, Dev..." value="<?= htmlspecialchars($post['category'] ?? '') ?>">
                 </div>
                 <div class="form-group">
-                    <label>Status</label>
-                    <select name="status">
-                        <option value="published" <?= ($post['status'] ?? 'published') === 'published' ? 'selected' : '' ?>>Publicado</option>
-                        <option value="draft"     <?= ($post['status'] ?? '') === 'draft' ? 'selected' : '' ?>>Rascunho</option>
+                    <label for="post-status">Status</label>
+                    <select id="post-status" name="status">
+                        <option value="published" <?= ($post['status'] ?? ($isEdit ? 'published' : 'draft')) === 'published' ? 'selected' : '' ?>>Publicado</option>
+                        <option value="draft"     <?= ($post['status'] ?? ($isEdit ? 'published' : 'draft')) === 'draft' ? 'selected' : '' ?>>Rascunho</option>
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>Data de publicação</label>
-                    <input type="date" name="date_iso" value="<?= htmlspecialchars($post['date_iso'] ?? date('Y-m-d')) ?>">
+                    <label for="post-date_iso">Data de publicação</label>
+                    <input type="date" id="post-date_iso" name="date_iso" value="<?= htmlspecialchars($post['date_iso'] ?? date('Y-m-d')) ?>">
                 </div>
                 <div class="form-group">
-                    <label>Tempo de leitura (minutos)</label>
-                    <input type="number" name="reading_time" min="1" max="60" value="<?= (int)($post['reading_time'] ?? 5) ?>">
+                    <label for="post-reading_time">Tempo de leitura (minutos)</label>
+                    <input type="number" id="post-reading_time" name="reading_time" readonly value="<?= admin_reading_time(is_string($post['content'] ?? null) ? $post['content'] : '') ?>">
+                    <small>Calculado automaticamente ao salvar.</small>
                 </div>
             </div>
 
             <div class="form-group">
-                <label>Resumo / Excerpt *</label>
-                <textarea name="excerpt" rows="3"><?= htmlspecialchars($post['excerpt'] ?? '') ?></textarea>
+                <label for="post-excerpt">Resumo / Excerpt *</label>
+                <textarea id="post-excerpt" name="excerpt" rows="3"><?= htmlspecialchars($post['excerpt'] ?? '') ?></textarea>
             </div>
 
             <!-- Editor Markdown com Preview -->
             <div class="form-group">
                 <div class="editor-header">
-                    <label>Conteúdo em Markdown *</label>
+                    <label for="markdownInput">Conteúdo em Markdown *</label>
                     <div class="editor-tabs">
                         <button type="button" class="tab-btn active" data-tab="write">Escrever</button>
                         <button type="button" class="tab-btn" data-tab="preview">Preview</button>
                     </div>
+                </div>
+                <div class="markdown-toolbar" role="toolbar" aria-label="Formatar Markdown">
+                    <button type="button" class="btn-sm" data-md="heading">Título</button>
+                    <button type="button" class="btn-sm" data-md="bold"><strong>Negrito</strong></button>
+                    <button type="button" class="btn-sm" data-md="italic"><em>Itálico</em></button>
+                    <button type="button" class="btn-sm" data-md="list">Lista</button>
+                    <button type="button" class="btn-sm" data-md="link">Link</button>
+                    <button type="button" class="btn-sm" data-media-pick="markdown">Imagem</button>
+                    <button type="button" class="btn-sm" data-md="code">Código</button>
+                    <button type="button" class="btn-sm" data-md="quote">Citação</button>
+                    <button type="button" class="btn-sm" data-md="tabs">Abas</button>
                 </div>
                 <div class="editor-container">
                     <div class="editor-pane write-pane active">
@@ -178,7 +195,7 @@ console.log('Exemplo de código');
             ?>
 
             <div class="form-actions">
-                <button type="submit" class="btn-primary"><?= $isEdit ? 'Salvar Alterações' : 'Publicar Post' ?></button>
+                <button type="submit" class="btn-primary"><?= $isEdit ? 'Salvar Alterações' : 'Salvar Post' ?></button>
                 <a href="<?= admin_url('posts/index.php') ?>" class="btn-secondary">Cancelar</a>
             </div>
         </form>
