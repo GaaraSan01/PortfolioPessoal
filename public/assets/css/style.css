@@ -2224,10 +2224,47 @@ body.loaded .preloader {
     border-bottom: 1px solid rgba(var(--fg-rgb), 0.06);
 }
 
+.project-description {
+    min-width: 0;
+}
+
 .project-description p {
     color: var(--text-muted);
     font-size: 1.15rem;
     line-height: 1.9;
+}
+
+.project-description .project-markdown {
+    max-width: none;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.project-markdown img {
+    max-width: 100%;
+    height: auto;
+}
+
+.project-markdown h1 {
+    font-family: var(--font-heading);
+    font-size: 2rem;
+    margin: 2rem 0 1rem;
+}
+
+.project-markdown h1:first-child {
+    margin-top: 0;
+}
+
+.project-markdown ul {
+    list-style: disc;
+}
+
+.project-markdown ol {
+    list-style: decimal;
+}
+
+.project-markdown > :last-child {
+    margin-bottom: 0;
 }
 
 /* Sidebar */

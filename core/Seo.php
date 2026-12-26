@@ -143,6 +143,17 @@ class Seo
         ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_PRETTY_PRINT);
     }
 
+    public static function projectDescription(array $project): string
+    {
+        $description = BlogMarkdown::plainText($project['description'] ?? '');
+        if ($description !== '') return $description;
+        $description = BlogMarkdown::plainText($project['long_description'] ?? '');
+        if (mb_strlen($description, 'UTF-8') > self::DESCRIPTION_MAX) {
+            $description = rtrim(mb_substr($description, 0, self::DESCRIPTION_MAX - 1, 'UTF-8')) . '…';
+        }
+        return $description;
+    }
+
     /** Problemas de SEO de um item publicado (usado no diagnóstico do admin). */
     public static function issues(string $title, string $description, ?string $image = null): array
     {

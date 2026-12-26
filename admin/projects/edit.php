@@ -173,6 +173,7 @@ $pageTitle = $isEdit ? 'Editar Projeto' : 'Novo Projeto';
 <?php
 $page_title = $pageTitle . ' — Admin VH';
 $body_class = 'admin-body';
+$extra_head = '<link rel="stylesheet" href="' . htmlspecialchars(asset('css/blog-tabs.css'), ENT_QUOTES, 'UTF-8') . '">';
 include dirname(__DIR__) . '/partials/header.php';
 ?>
 
@@ -326,13 +327,18 @@ include dirname(__DIR__) . '/partials/header.php';
     <div class="form-group">
         <label for="project-description">Descrição Curta (aparece no card da listagem)</label>
         <textarea id="project-description" name="description" rows="3"><?= htmlspecialchars($project['description'] ?? '') ?></textarea>
+        <small>Resumo exibido nos cards, no topo do projeto e nos buscadores. Se usar Markdown, ele será convertido em texto simples nesses locais.</small>
     </div>
 
-    <div class="form-group">
-        <label for="project-long_description">Descrição Completa (aparece na página do projeto)</label>
-        <textarea id="project-long_description" name="long_description"
-            rows="6"><?= htmlspecialchars($project['long_description'] ?? '') ?></textarea>
-    </div>
+    <?php
+    $mdId = 'markdownInput';
+    $mdName = 'long_description';
+    $mdLabel = 'Descrição Completa em Markdown (aparece na página do projeto)';
+    $mdRows = 14;
+    $mdValue = $project['long_description'] ?? '';
+    $mdPreviewQuery = '?type=project';
+    include dirname(__DIR__) . '/partials/markdown-editor.php';
+    ?>
 
     <div class="form-group">
         <label for="project-technologies">Tecnologias (separadas por vírgula)</label>
@@ -354,4 +360,7 @@ include dirname(__DIR__) . '/partials/header.php';
     </div>
 </form>
 
-<?php include dirname(__DIR__) . '/partials/footer.php'; ?>
+<?php
+$extra_js = '<script src="' . htmlspecialchars(asset('js/blog-tabs.js'), ENT_QUOTES, 'UTF-8') . '"></script>';
+include dirname(__DIR__) . '/partials/footer.php';
+?>

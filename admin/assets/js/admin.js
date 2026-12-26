@@ -108,14 +108,29 @@ document.addEventListener('DOMContentLoaded', () => {
         const title = pick(box.dataset.title), titleFb = pick(box.dataset.titleFallback);
         const desc = pick(box.dataset.desc), descFb = pick(box.dataset.descFallback);
         const cut = (s, n) => s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s;
+        const markdown = box.dataset.descMarkdown === '1';
+        const longDesc = markdown ? document.querySelector('[name="long_description"]') : null;
+        const plain = (s) => s
+            .replace(/^:::(?:tabs?.*)?$/gm, '')
+            .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+            .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+            .replace(/^\s{0,3}(?:#{1,6}\s+|>\s?|[-*+]\s+|\d+\.\s+)/gm, '')
+            .replace(/(\*\*|__|~~)(.+?)\1/g, '$2')
+            .replace(/(`+)(.*?)\1/g, '$2')
+            .replace(/\*([^*\n]+)\*/g, '$1')
+            .replace(/\s+/g, ' ')
+            .trim();
         const update = () => {
             // Igual ao Seo::meta: título próprio substitui "Conteúdo | Seção"; o nome do site vai sempre no fim
             const t = (title?.value.trim() || (titleFb?.value.trim() || 'Sem título') + (box.dataset.titleSuffix || '')) + (box.dataset.siteSuffix || '');
-            const d = desc?.value.trim() || descFb?.value.trim() || 'Sem descrição: o Google vai escolher um trecho da página.';
+            const fallback = markdown
+                ? plain(descFb?.value || '') || plain(longDesc?.value || '')
+                : descFb?.value.trim();
+            const d = desc?.value.trim() || fallback || 'Sem descrição: o Google vai escolher um trecho da página.';
             box.querySelector('.serp-title').textContent = cut(t, 60);
             box.querySelector('.serp-desc').textContent = cut(d, 160);
         };
-        [title, titleFb, desc, descFb].forEach(el => el?.addEventListener('input', update));
+        [title, titleFb, desc, descFb, longDesc].forEach(el => el?.addEventListener('input', update));
         update();
     });
 

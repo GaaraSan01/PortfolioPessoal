@@ -10,7 +10,7 @@ foreach (load_projects() as $p) {
     if (($p['status'] ?? '') !== 'published') continue;
     $k = "project.{$p['id']}";
     $title = (Seo::get("$k.title") ?: $p['title'] . ' | Projetos') . $siteSuffix;
-    $desc = Seo::get("$k.description") ?: trim($p['description'] ?? '');
+    $desc = Seo::get("$k.description") ?: Seo::projectDescription($p);
     $rows[] = ['type' => 'Projeto', 'title' => $p['title'], 'edit' => admin_url('projects/edit.php?id=' . urlencode($p['id'])),
         'noindex' => Seo::get("$k.noindex") === '1', 'issues' => Seo::issues($title, $desc, trim($p['image'] ?? ''))];
 }

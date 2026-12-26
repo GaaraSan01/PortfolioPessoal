@@ -14,5 +14,6 @@ if (!isset($_POST['content']) || !is_string($_POST['content'])) {
 }
 
 header('Cache-Control: no-store');
-[$html] = BlogController::addHeadingIds(BlogMarkdown::render($_POST['content']));
+$isProject = ($_GET['type'] ?? '') === 'project';
+[$html] = BlogController::addHeadingIds(BlogMarkdown::render($_POST['content'], $isProject));
 json(['html' => $html]);

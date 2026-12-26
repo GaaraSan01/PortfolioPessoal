@@ -154,6 +154,68 @@ $unsafe = BlogMarkdown::render(":::tabs <script>alert(1)</script>\n:::tab <img s
 check(!str_contains($unsafe, '<script>') && !str_contains($unsafe, '<img') && !str_contains($unsafe, 'href="javascript:'));
 check(str_contains($unsafe, '&lt;script&gt;'));
 
+// Markdown nas descrições dos projetos
+$projectsController = new class extends ProjectsController {
+    public array $captured = [];
+    protected function view($view, $data = []) { $this->captured = [$view, $data]; }
+};
+$projectPage = function (string $slug) use ($projectsController): array {
+    $projectsController->show($slug);
+    [$view, $data] = $projectsController->captured;
+    $render = function ($view, $data) {
+        extract($data);
+        ob_start();
+        require VIEWS_PATH . '/pages/' . $view . '.php';
+        return ob_get_clean();
+    };
+    return [$render($view, $data), $data];
+};
+$insertProject = $pdo->prepare("INSERT INTO projects (slug, title, category, year, image, description, long_description, technologies, status) VALUES (?, ?, 'Web', '2026', '', ?, ?, '[]', 'published')");
+$insertProject->execute(['md-antigo', 'Antigo', 'Texto simples & direto.', "Primeira linha\nSegunda linha\n\nOutro parágrafo com 2 < 3."]);
+[$page, $data] = $projectPage('md-antigo');
+check(str_contains($page, '<p>Primeira linha<br />'));
+check(str_contains($page, '<p>Outro parágrafo com 2 &lt; 3.</p>'));
+check($data['metaDescription'] === 'Texto simples & direto.');
+check(!str_contains(BlogMarkdown::render("Primeira linha\nSegunda linha"), '<br'));
+
+$projectMd = "## Arquitetura\n\nTexto **forte** e [link](https://example.com).\n\n- Item um\n- Item dois\n\n![Tela](/public/uploads/projeto-md.png)\n\n```\nlinha 1\nlinha 2\n```\n\n:::tabs Etapas\n:::tab Design\nPrimeira etapa\n:::tab Desenvolvimento\nSegunda etapa\n:::\n\n<script>alert(1)</script>\n\n[inseguro](javascript:alert(2))";
+$insertProject->execute(['md-novo', 'Novo', 'Projeto **forte** com [PHP](https://php.net) <b>seguro</b>', $projectMd]);
+[$page, $data] = $projectPage('md-novo');
+check(str_contains($page, '<h2 id="arquitetura">Arquitetura</h2>'));
+check(str_contains($page, '<strong>forte</strong>') && str_contains($page, '<li>Item um</li>'));
+check(str_contains($page, '<pre><code>linha 1' . "\n" . 'linha 2</code></pre>'));
+check(str_contains($page, 'data-md-tabs'));
+check(!str_contains($page, '<script>alert(1)</script>') && !str_contains($page, 'href="javascript:'));
+check(str_contains($page, '&lt;script&gt;alert(1)&lt;/script&gt;'));
+check($data['metaDescription'] === 'Projeto forte com PHP <b>seguro</b>');
+check(str_contains($page, 'Projeto forte com PHP &lt;b&gt;seguro&lt;/b&gt;'));
+check(Media::inUse($pdo, 'projeto-md.png') && !Media::inUse($pdo, 'ausente.png'));
+
+$projectsController->index();
+[, $listData] = $projectsController->captured;
+$listHtml = (function ($data) {
+    extract($data);
+    ob_start();
+    require VIEWS_PATH . '/pages/projects.php';
+    return ob_get_clean();
+})($listData);
+check(str_contains($listHtml, '<p>Projeto forte com PHP &lt;b&gt;seguro&lt;/b&gt;</p>'));
+check(!str_contains($listHtml, '**forte**'));
+
+$pdo->exec("UPDATE projects SET long_description = '' WHERE slug = 'md-novo'");
+[$page] = $projectPage('md-novo');
+check(str_contains($page, '<strong>forte</strong>'));
+$pdo->exec("UPDATE projects SET long_description = NULL WHERE slug = 'md-novo'");
+[$page] = $projectPage('md-novo');
+check(str_contains($page, '<strong>forte</strong>'));
+
+check(BlogMarkdown::plainText('![Tela inicial](https://example.com/a.png)') === 'Tela inicial');
+check(BlogMarkdown::plainText(":::tabs Etapas\n:::tab Design\nPrimeira etapa\n:::") === 'Etapas Primeira etapa');
+$fallbackSeo = Seo::projectDescription(['description' => '', 'long_description' => str_repeat('á', 200)]);
+check(mb_strlen($fallbackSeo, 'UTF-8') === 160 && str_ends_with($fallbackSeo, '…'));
+check(Seo::projectDescription(['description' => null, 'long_description' => null]) === '');
+$pdo->exec("DELETE FROM projects WHERE slug IN ('md-antigo', 'md-novo')");
+
 // .htaccess: pastas ocultas bloqueadas, .well-known e assets liberados
 preg_match('/RewriteRule (\^\(app\S+)/', file_get_contents(ROOT . '/.htaccess'), $m);
 foreach (['.git/config', '.claude/launch.json', 'core/App.php'] as $p) check(preg_match("#$m[1]#", $p) === 1);

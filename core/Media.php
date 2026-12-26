@@ -181,9 +181,10 @@ class Media
             return str_contains($value, $name) || str_contains($value, rawurlencode($name));
         };
 
-        foreach ($pdo->query('SELECT image FROM projects') as $row) {
+        foreach ($pdo->query('SELECT image, description, long_description FROM projects') as $row) {
             $value = (string)($row['image'] ?? '');
             if ($value === $image || ltrim($value, '/') === $name) return true;
+            if ($matches($row['description'] ?? '') || $matches($row['long_description'] ?? '')) return true;
         }
         foreach ($pdo->query('SELECT images FROM project_galleries') as $row) {
             foreach (json_decode($row['images'] ?? '[]', true) ?: [] as $item) {

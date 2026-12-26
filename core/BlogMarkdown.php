@@ -19,9 +19,10 @@ class BlogMarkdown extends Parsedown
         return $elements;
     }
 
-    public static function render(string $markdown): string
+    public static function render(string $markdown, bool $preserveLineBreaks = false): string
     {
         $parser = new self();
+        $parser->setBreaksEnabled($preserveLineBreaks);
         if (!str_contains($markdown, ':::tabs')) {
             return $parser->text($markdown);
         }
@@ -165,5 +166,17 @@ class BlogMarkdown extends Parsedown
         }
 
         return trim($html, "\n");
+    }
+
+    /** Texto sem marcação para resumos, listagens e mecanismos de busca. */
+    public static function plainText(?string $markdown): string
+    {
+        if ($markdown === null || $markdown === '') return '';
+        $html = self::render($markdown);
+        $html = preg_replace('/<div class="md-tabs-list".*?<\/div>|<p class="md-tabs-label">.*?<\/p>/s', ' ', $html);
+        $html = preg_replace_callback('/<img\b[^>]*\balt="([^"]*)"[^>]*>/i', fn($m) => $m[1], $html);
+        $html = preg_replace('/<\/?(?:p|div|br|h[1-6]|li|ul|ol|blockquote|pre|section|button|table|tr|td|th|hr)\b[^>]*>/i', ' ', $html);
+        $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        return trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
     }
 }
