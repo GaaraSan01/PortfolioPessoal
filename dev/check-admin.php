@@ -68,4 +68,53 @@ check(Seo::issues('Curto', '') === ['Sem descrição']);
 check(Seo::issues(str_repeat('a', 61), str_repeat('d', 80), '') === ['Título longo (61)', 'Sem imagem']);
 check(Seo::issues('Ok', str_repeat('d', 80)) === []);
 
+// Galeria de projetos: persistência, ordem, remoção e validação
+Database::ensureSchema($pdo);
+check(ProjectGallery::get($pdo, 1) === ['mode' => 'grid', 'images' => []]);
+$gallery = ['mode' => 'slider', 'images' => [
+    ['src' => 'https://example.com/a.jpg', 'caption' => 'A'],
+    ['src' => 'https://example.com/b.jpg', 'caption' => 'B'],
+    ['src' => 'galeria-teste.png', 'caption' => 'C'],
+]];
+ProjectGallery::save($pdo, 1, $gallery);
+check(ProjectGallery::get($pdo, 1) === $gallery);
+check(ProjectGallery::uses($pdo, 'galeria-teste.png'));
+
+$newFiles = [];
+$galleryErrors = [];
+$_POST = [];
+check(project_gallery_from_post($gallery, $galleryErrors, $newFiles) === $gallery);
+$_POST = [
+    'gallery_present' => '1',
+    'gallery_version' => project_gallery_version($gallery),
+    'gallery_mode' => 'grid',
+    'gallery_caption' => ['Alterada', 'B', 'C'],
+    'gallery_order' => ['3', '1', '2'],
+    'gallery_remove' => [2 => '1'],
+    'gallery_urls' => "https://example.com/d.jpg\n",
+];
+$changed = project_gallery_from_post($gallery, $galleryErrors, $newFiles);
+check($galleryErrors === []);
+check(array_column($changed['images'], 'src') === ['https://example.com/b.jpg', 'https://example.com/a.jpg', 'https://example.com/d.jpg']);
+check($changed['images'][1]['caption'] === 'Alterada' && $changed['mode'] === 'grid');
+
+$_POST['gallery_urls'] = 'javascript:alert(1)';
+project_gallery_from_post($gallery, $galleryErrors, $newFiles);
+check(count($galleryErrors) === 1);
+
+$galleryErrors = [];
+$_POST['gallery_urls'] = '';
+$_POST['gallery_version'] = 'antiga';
+check(project_gallery_from_post($gallery, $galleryErrors, $newFiles) === $gallery && count($galleryErrors) === 1);
+
+$galleryErrors = [];
+$_POST['gallery_version'] = project_gallery_version($gallery);
+$_POST['gallery_urls'] = str_repeat("https://example.com/x.jpg\n", ProjectGallery::MAX_IMAGES);
+project_gallery_from_post($gallery, $galleryErrors, $newFiles);
+check(count($galleryErrors) === 1);
+
+ProjectGallery::delete($pdo, 1);
+check(ProjectGallery::get($pdo, 1)['images'] === []);
+$_POST = [];
+
 echo "OK ($n checks)\n";

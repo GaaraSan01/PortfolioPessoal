@@ -14,18 +14,31 @@ if ($id) {
         $img = $pdo->prepare("SELECT image FROM projects WHERE id = ?");
         $img->execute([$id]);
         $image = $img->fetchColumn();
+        $gallery = ProjectGallery::get($pdo, $id);
 
+        $pdo->beginTransaction();
         $stmt = $pdo->prepare("DELETE FROM projects WHERE id = ?");
         $stmt->execute([$id]);
+        $deleted = $stmt->rowCount() > 0;
+        if ($deleted) {
+            ProjectGallery::delete($pdo, $id);
+        }
+        $pdo->commit();
 
-        if ($stmt->rowCount() > 0) {
+        if ($deleted) {
             delete_upload($pdo, $image ?: null);
+            foreach (array_unique(array_column($gallery['images'], 'src')) as $galleryImage) {
+                delete_upload($pdo, $galleryImage);
+            }
             Seo::deletePrefix("project.$id.");
             $_SESSION['flash'] = ['type' => 'success', 'msg' => 'Projeto excluído com sucesso.'];
         } else {
             $_SESSION['flash'] = ['type' => 'error', 'msg' => 'Projeto não encontrado.'];
         }
     } catch (Exception $e) {
+        if (isset($pdo) && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
         $_SESSION['flash'] = ['type' => 'error', 'msg' => 'Erro ao excluir projeto.'];
     }
 } else {

@@ -173,6 +173,17 @@ Cliente → .htaccess (URL Rewrite) → index.php (Front Controller)
 - Filtro por status (published/draft) automático
 - **URLs amigáveis** via slugs (`/projects/show/nome-do-projeto`)
 
+### 🖼️ Galeria de imagens e slider nos projetos
+
+No painel, ao criar ou editar um projeto, a seção **Galeria de imagens** permite enviar várias imagens ou adicionar URLs, uma por linha. Cada projeto aceita até 20 imagens adicionais, além da imagem principal.
+
+- **Galeria em grade:** mostra todas as imagens juntas. Ao clicar em uma delas, ela abre ampliada.
+- **Slider:** mostra uma imagem por vez, com botões, miniaturas, teclado e gesto de deslizar no celular.
+- É possível editar as legendas, mudar a ordem pelo campo **Ordem** e remover imagens. A legenda também serve como texto alternativo da imagem.
+- Projetos sem imagens adicionais continuam exibindo apenas a imagem principal.
+
+A tabela `project_galleries` é criada automaticamente ao conectar ao banco, tanto no SQLite quanto no MySQL.
+
 ### 📝 Blog
 - Sistema completo de blog com **renderização Markdown**
 - Paginação de posts com navegação intuitiva
