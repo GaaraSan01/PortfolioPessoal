@@ -6,7 +6,7 @@
         </a>
         <span class="section-label reveal-hero"><?= View::escape($project['category']) ?> · <?= View::escape($project['year']) ?></span>
         <h1 class="reveal-hero delay-1"><?= View::escape($project['title']) ?></h1>
-        <p class="hero-sub reveal-hero delay-2"><?= View::escape($project['description']) ?></p>
+        <p class="hero-sub reveal-hero delay-2"><?= View::escape($project['summary']) ?></p>
     </div>
 </section>
 
@@ -24,7 +24,7 @@
             <!-- Coluna principal -->
             <div class="project-description reveal">
                 <h2>Sobre o Projeto</h2>
-                <p><?= nl2br(View::escape($project['long_description'] ?? $project['description'])) ?></p>
+                <div class="post-body project-markdown"><?= $projectContent ?></div>
             </div>
 
             <!-- Sidebar -->

@@ -42,14 +42,19 @@ class ProjectsController extends Controller
 
         $project = $this->withImageUrl($project);
         $gallery = ProjectGallery::get(Database::getInstance(), $project['id']);
-
+        $content = $project['long_description'] ?? '';
+        if (trim((string)$content) === '') {
+            $content = $project['description'] ?? '';
+        }
+        [$projectContent] = BlogController::addHeadingIds(BlogMarkdown::render((string)$content, true));
         $data = [
+            'projectContent'  => $projectContent,
             'gallery'         => $gallery,
             'title'           => $project['title'] . ' | Projetos',
             'seoKey'          => 'project.' . $project['id'],
             'ogImage'         => $project['image'] ?? '',
             'noindex'         => ($project['status'] ?? '') !== 'published',
-            'metaDescription' => $project['description'],
+            'metaDescription' => Seo::projectDescription($project),
             'project'         => $project
         ];
         $this->view('project-single', $data);
@@ -60,6 +65,7 @@ class ProjectsController extends Controller
         $img = $p['image'] ?? '';
         $p['image_url'] = filter_var($img, FILTER_VALIDATE_URL) ? $img : uploads('/' . ltrim($img, '/'));
         $p['image_attrs'] = Media::srcset((string)$img);
+        $p['summary'] = BlogMarkdown::plainText($p['description'] ?? '');
         $p['technologies'] = json_decode($p['technologies'] ?? '[]', true) ?: [];
         return $p;
     }

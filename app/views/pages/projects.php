@@ -27,7 +27,7 @@
                 <div class="card-info">
                     <span class="category"><?= View::escape($project['category']) ?></span>
                     <h3><?= View::escape($project['title']) ?></h3>
-                    <p><?= View::escape($project['description']) ?></p>
+                    <p><?= View::escape($project['summary']) ?></p>
                     <div class="card-footer">
                         <span class="view-project">Ver projeto</span>
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up-right"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>

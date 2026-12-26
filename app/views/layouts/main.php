@@ -54,7 +54,7 @@
     
     <!-- CSS -->
     <link rel="stylesheet" href="<?= asset('css/style.css') ?>">
-    <?php if (!empty($post)): ?>
+    <?php if (!empty($post) || isset($projectContent)): ?>
     <link rel="stylesheet" href="<?= asset('css/blog-tabs.css') ?>">
     <?php endif; ?>
 
@@ -95,7 +95,7 @@
 
     <!-- JavaScript -->
     <script src="<?= asset('js/main.js') ?>"></script>
-    <?php if (!empty($post)): ?>
+    <?php if (!empty($post) || isset($projectContent)): ?>
     <script src="<?= asset('js/blog-tabs.js') ?>"></script>
     <?php endif; ?>
     <?php if (!empty($gallery['images'])): ?>

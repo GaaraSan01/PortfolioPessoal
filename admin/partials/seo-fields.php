@@ -32,7 +32,8 @@ $siteSuffix = ' | ' . Seo::get('site.name', APP_NAME);
 
     <div class="serp-preview" aria-label="Prévia no Google"
         data-title="#seo_title" data-title-fallback="[name=title]" data-title-suffix="<?= htmlspecialchars($seoTitleSuffix) ?>" data-site-suffix="<?= htmlspecialchars($siteSuffix) ?>"
-        data-desc="#seo_description" data-desc-fallback="[name=<?= htmlspecialchars($seoDescFallback) ?>]">
+        data-desc="#seo_description" data-desc-fallback="[name=<?= htmlspecialchars($seoDescFallback) ?>]"
+        <?= $seoDescFallback === 'description' ? 'data-desc-markdown="1"' : '' ?>>
         <span class="serp-label">Prévia no Google</span>
         <span class="serp-url"><?= htmlspecialchars($seoUrl) ?></span>
         <span class="serp-title"></span>

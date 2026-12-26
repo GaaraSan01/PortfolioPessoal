@@ -172,6 +172,7 @@ Cliente → .htaccess (URL Rewrite) → index.php (Front Controller)
 - Página individual de cada projeto com galeria e detalhes técnicos
 - Filtro por status (published/draft) automático
 - **URLs amigáveis** via slugs (`/projects/show/nome-do-projeto`)
+- Descrição completa em **Markdown**, com o mesmo editor, prévia e abas do blog. Os textos simples já existentes mantêm suas quebras de linha. Nos cards, no topo do projeto e nos metadados de SEO, o resumo aparece como texto simples.
 
 ### 🖼️ Galeria de imagens e slider nos projetos
 
@@ -191,9 +192,9 @@ A tabela `project_galleries` é criada automaticamente ao conectar ao banco, tan
 - **Cache de queries** para evitar consultas redundantes (N+1)
 - Suporte a tabelas, código, imagens e formatação rica
 
-### 🗂️ Abas nos posts do blog
+### 🗂️ Abas nos posts do blog e nos projetos
 
-Use a sintaxe abaixo no campo de conteúdo do post. Cada marcador deve ficar em uma linha própria, no início da linha:
+Use a sintaxe abaixo no campo de conteúdo do post ou na descrição completa do projeto. Cada marcador deve ficar em uma linha própria, no início da linha:
 
 ````markdown
 :::tabs Como publicar
