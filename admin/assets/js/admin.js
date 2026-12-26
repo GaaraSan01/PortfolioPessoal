@@ -6,9 +6,42 @@ document.addEventListener('DOMContentLoaded', () => {
     const mdInput = document.getElementById('markdownInput');
     const previewEl = document.querySelector('.preview-content');
 
-    function renderPreview() {
-        if (!mdInput || !previewEl || typeof marked === 'undefined' || typeof DOMPurify === 'undefined') return;
-        previewEl.innerHTML = DOMPurify.sanitize(marked.parse(mdInput.value || ''));
+    let previewRequest = 0;
+
+    async function renderPreview() {
+        if (!mdInput || !previewEl) return;
+        const request = ++previewRequest;
+        const form = mdInput.closest('form');
+        const body = new FormData();
+        body.append('content', mdInput.value);
+        body.append('csrf_token', form.querySelector('[name="csrf_token"]').value);
+        previewEl.setAttribute('aria-busy', 'true');
+
+        try {
+            const response = await fetch(previewEl.dataset.previewUrl, {
+                method: 'POST',
+                body: body,
+                credentials: 'same-origin'
+            });
+            if (!response.ok || response.redirected) throw new Error('Falha na prévia');
+            const data = await response.json();
+            if (request !== previewRequest) return;
+
+            // HTML gerado pelo mesmo renderizador seguro da página pública.
+            previewEl.innerHTML = data.html;
+            previewEl.querySelectorAll('table').forEach(table => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-wrapper';
+                table.replaceWith(wrapper);
+                wrapper.appendChild(table);
+            });
+            if (window.initBlogTabs) window.initBlogTabs(previewEl);
+        } catch (error) {
+            if (request !== previewRequest) return;
+            previewEl.textContent = 'Não foi possível carregar a prévia. Tente novamente ou recarregue a página.';
+        } finally {
+            if (request === previewRequest) previewEl.removeAttribute('aria-busy');
+        }
     }
 
     tabBtns.forEach(btn => {

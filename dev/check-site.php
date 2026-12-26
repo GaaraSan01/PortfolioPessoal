@@ -100,6 +100,49 @@ unlink($log);
 $html = (new ReflectionMethod(ContactModel::class, 'getEmailTemplate'))->invoke(new ContactModel, ['mensagem' => '<b>oi</b>'] + $_POST);
 check(str_contains($html, 'Joana D&#039;Arc') && str_contains($html, '&lt;b&gt;oi') && !str_contains($html, '&amp;'));
 
+// Abas no Markdown do blog
+$plain = "## Título\n\nTexto com [link](https://example.com).\n\n| A | B |\n|---|---|\n| 1 | 2 |";
+$parser = new Parsedown();
+$parser->setSafeMode(true);
+check(BlogMarkdown::render($plain) === $parser->text($plain));
+
+$tabsMd = "Antes [externo][ref].\n\n:::tabs Como publicar\nEscolha uma etapa.\n:::tab Preparar\n### Primeiro passo\n\nVeja o [link][ref].\n\n| A | B |\n|---|---|\n| 1 | 2 |\n:::tab Publicar\nSegundo conteúdo.\n:::\n\nEntre os blocos.\n\n:::tabs Outro\n:::tab Única\nTerceiro conteúdo.\n:::\n\nDepois.\n\n[ref]: https://example.com/ref";
+$rendered = BlogMarkdown::render($tabsMd);
+check(substr_count($rendered, 'data-md-tabs') === 2);
+check(substr_count($rendered, 'role="tab"') === 3);
+check(str_contains($rendered, '<table>') && str_contains($rendered, 'Escolha uma etapa.'));
+check(substr_count($rendered, 'href="https://example.com/ref"') === 2);
+check(str_contains($rendered, 'id="md-tabs-2-panel-1"'));
+check(BlogMarkdown::render(str_replace("\n", "\r\n", $tabsMd)) === $rendered);
+[$withIds, $tabsToc] = BlogController::addHeadingIds(BlogMarkdown::render("## md-tabs-1-panel-1\n\n" . $tabsMd));
+check(!in_array('md-tabs-1-panel-1', array_column($tabsToc, 'id'), true));
+
+// Blocos de código preservam a sintaxe como exemplo
+$fenced = "````markdown\n:::tabs Exemplo\n```\n:::tab A\n:::\n````";
+check(BlogMarkdown::render($fenced) === $parser->text($fenced));
+$tilde = "~~~\n:::tabs Exemplo\n:::tab A\n:::\n~~~";
+check(BlogMarkdown::render($tilde) === $parser->text($tilde));
+$innerCode = ":::tabs Código\n:::tab A\n```\n:::\n:::tab B\n```\n:::" ;
+check(substr_count(BlogMarkdown::render($innerCode), 'role="tab"') === 1);
+check(str_contains(BlogMarkdown::render($innerCode), '<pre><code>'));
+
+// Sintaxe incompleta preserva o conteúdo original
+foreach ([
+    ":::tabs Sem fim\n:::tab A\nConteúdo",
+    ":::tabs Sem abas\nConteúdo\n:::",
+    ":::tabs Nome vazio\n:::tab\nConteúdo\n:::",
+    ":::tabs Teste\n:::tab Solta",
+] as $invalid) {
+    check(BlogMarkdown::render($invalid) === $parser->text($invalid));
+}
+$recovered = BlogMarkdown::render(":::tabs Incompleto\nTexto\n:::tabs Válido\n:::tab A\nConteúdo\n:::");
+check(substr_count($recovered, 'data-md-tabs') === 1 && str_contains($recovered, ':::tabs Incompleto'));
+
+// Títulos, abas e conteúdo continuam protegidos contra XSS
+$unsafe = BlogMarkdown::render(":::tabs <script>alert(1)</script>\n:::tab <img src=x onerror=alert(1)>\n<script>alert(2)</script>\n\n[clique](javascript:alert(3))\n:::");
+check(!str_contains($unsafe, '<script>') && !str_contains($unsafe, '<img') && !str_contains($unsafe, 'href="javascript:'));
+check(str_contains($unsafe, '&lt;script&gt;'));
+
 // .htaccess: pastas ocultas bloqueadas, .well-known e assets liberados
 preg_match('/RewriteRule (\^\(app\S+)/', file_get_contents(ROOT . '/.htaccess'), $m);
 foreach (['.git/config', '.claude/launch.json', 'core/App.php'] as $p) check(preg_match("#$m[1]#", $p) === 1);
