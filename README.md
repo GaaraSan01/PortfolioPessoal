@@ -180,6 +180,33 @@ Cliente → .htaccess (URL Rewrite) → index.php (Front Controller)
 - **Cache de queries** para evitar consultas redundantes (N+1)
 - Suporte a tabelas, código, imagens e formatação rica
 
+### 🗂️ Abas nos posts do blog
+
+Use a sintaxe abaixo no campo de conteúdo do post. Cada marcador deve ficar em uma linha própria, no início da linha:
+
+````markdown
+:::tabs Como publicar
+Escolha uma etapa para ver os detalhes.
+:::tab Preparar
+### Antes de começar
+Texto da primeira etapa.
+
+| Item | Valor |
+|---|---|
+| PHP | 8.2 |
+:::tab Publicar
+### Envio
+Texto da segunda etapa.
+:::
+````
+
+- `:::tabs Título` abre o componente. O título é opcional, assim como o texto introdutório antes da primeira aba.
+- `:::tab Nome` inicia uma aba. A numeração é automática, e cada aba aceita Markdown comum, incluindo subtítulos, tabelas, listas e código.
+- `:::` fecha o componente. Um post pode ter vários componentes; o aninhamento de um componente dentro de outro não é suportado.
+- Para mostrar essa sintaxe como exemplo, coloque-a dentro de um bloco de código.
+- Se faltar o fechamento ou houver uma aba sem nome, o bloco é exibido como Markdown comum.
+- A prévia do painel usa a mesma renderização do site. Sem JavaScript, todas as etapas ficam visíveis.
+
 ### 📬 Formulário de Contato
 - Validação completa no **back-end** (nome, email, telefone brasileiro, mensagem)
 - **Honeypot field** para proteção contra bots

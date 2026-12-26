@@ -51,10 +51,7 @@ class BlogController extends Controller
             return;
         }
 
-        // Converter Markdown para HTML via Parsedown
-        $parsedown = new Parsedown();
-        $parsedown->setSafeMode(true);
-        [$post['content_html'], $post['toc']] = self::addHeadingIds($parsedown->text($post['content'] ?? ''));
+        [$post['content_html'], $post['toc']] = self::addHeadingIds(BlogMarkdown::render($post['content'] ?? ''));
 
         $data = [
             'title'           => $post['title'] . ' | Blog',
@@ -72,6 +69,13 @@ class BlogController extends Controller
     {
         $toc = [];
         $used = [];
+        preg_match_all('/<section class="md-tabs" data-md-tabs>.*?<\/section>/s', $html, $blocks);
+        foreach ($blocks[0] as $block) {
+            preg_match_all('/ id="(md-tabs-[0-9]+-(?:title|tab-[0-9]+|panel-[0-9]+))"/', $block, $ids);
+            foreach ($ids[1] as $existing) {
+                $used[$existing] = true;
+            }
+        }
         $html = preg_replace_callback('#<h([23])>(.*?)</h\1>#s', function ($m) use (&$toc, &$used) {
             $text = html_entity_decode(strip_tags($m[2]), ENT_QUOTES, 'UTF-8');
             // iconv TRANSLIT varia por SO (no Windows "ç" vira "c,"), então o mapa é explícito

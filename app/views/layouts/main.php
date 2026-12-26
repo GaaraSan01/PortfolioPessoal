@@ -54,6 +54,9 @@
     
     <!-- CSS -->
     <link rel="stylesheet" href="<?= asset('css/style.css') ?>">
+    <?php if (!empty($post)): ?>
+    <link rel="stylesheet" href="<?= asset('css/blog-tabs.css') ?>">
+    <?php endif; ?>
 
     <!-- Structured Data (Schema.org) -->
     <script type="application/ld+json"><?= Seo::personJsonLd() ?></script>
@@ -88,5 +91,8 @@
 
     <!-- JavaScript -->
     <script src="<?= asset('js/main.js') ?>"></script>
+    <?php if (!empty($post)): ?>
+    <script src="<?= asset('js/blog-tabs.js') ?>"></script>
+    <?php endif; ?>
 </body>
 </html>

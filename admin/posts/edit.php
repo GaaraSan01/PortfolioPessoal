@@ -89,6 +89,7 @@ $pageTitle = $isEdit ? 'Editar Post' : 'Novo Post';
 <?php
 $page_title = $pageTitle . ' — Admin VH';
 $body_class = 'admin-body';
+$extra_head = '<link rel="stylesheet" href="' . htmlspecialchars(asset('css/blog-tabs.css'), ENT_QUOTES, 'UTF-8') . '">';
 include dirname(__DIR__) . '/partials/header.php';
 ?>
 
@@ -161,10 +162,11 @@ console.log('Exemplo de código');
 ```"><?= htmlspecialchars($post['content'] ?? '') ?></textarea>
                     </div>
                     <div class="editor-pane preview-pane" id="markdownPreview">
-                        <div class="preview-content post-body"></div>
+                        <div class="preview-content post-body" data-preview-url="<?= htmlspecialchars(admin_url('posts/preview.php'), ENT_QUOTES, 'UTF-8') ?>"></div>
                     </div>
                 </div>
-                <small>Suporte completo a Markdown: títulos, negrito, listas, links, código e blockquotes.</small>
+                <small>Suporte completo a Markdown: títulos, negrito, listas, links, código e blockquotes.
+                    Para criar abas, use <code>:::tabs Título</code>, inicie cada aba com <code>:::tab Nome</code> e termine com <code>:::</code>, cada marcador em sua própria linha.</small>
             </div>
 
             <?php
@@ -181,10 +183,6 @@ console.log('Exemplo de código');
             </div>
         </form>
 <?php 
-$extra_js = '
-<!-- marked.js para preview Markdown -->
-<script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
-';
+$extra_js = '<script src="' . htmlspecialchars(asset('js/blog-tabs.js'), ENT_QUOTES, 'UTF-8') . '"></script>';
 include dirname(__DIR__) . '/partials/footer.php'; 
 ?>
