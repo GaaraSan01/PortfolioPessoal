@@ -17,7 +17,9 @@
             ?>
             <a href="<?= url('projects/show/' . $project['slug']) ?>" class="project-card reveal delay-<?= $delay ?>">
                 <div class="card-img-wrapper">
-                    <img src="<?= $project['image_url'] ?>" alt="<?= View::escape($project['title']) ?>">
+                    <?php if (!empty($project['image'])): ?>
+                        <img src="<?= View::escape($project['image_url']) ?>" alt="<?= View::escape($project['title']) ?>" loading="lazy"<?= $project['image_attrs'] ?? '' ?>>
+                    <?php endif; ?>
                     <div class="card-overlay">
                         <span class="year"><?= View::escape($project['year']) ?></span>
                     </div>

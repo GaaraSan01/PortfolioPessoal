@@ -18,7 +18,7 @@ class HomeController extends Controller
     {
         try {
             $pdo = Database::getInstance();
-            $stmt = $pdo->query("SELECT  id, image, category, title, slug FROM projects WHERE status = 'published' ORDER BY created_at DESC LIMIT 3");
+            $stmt = $pdo->query("SELECT  id, image, category, title, slug FROM projects WHERE status = 'published' ORDER BY " . ProjectDisplay::ORDER_SQL . " LIMIT 3");
             $projects = $stmt->fetchAll();
         } catch (Exception $e) {
             $projects = [];
@@ -33,6 +33,7 @@ class HomeController extends Controller
                 'title' => $p['title'],
                 'category' => $p['category'],
                 'image' => (filter_var($p['image'] ?? '', FILTER_VALIDATE_URL)) ? $p['image'] : uploads('/' . ltrim($p['image'] ?? '', '/')),
+                'image_attrs' => Media::srcset((string)($p['image'] ?? '')),
                 'url' => url('projects/show/' . ($p['slug'] ?? ''))
             ];
         }

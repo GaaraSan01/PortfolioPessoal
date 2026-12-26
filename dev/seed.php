@@ -14,7 +14,7 @@ $pdo = Database::getInstance();
 
 // Colunas conforme usadas pelos controllers/admin (iguais a sql/create_*.sql)
 $pdo->exec("
-DROP TABLE IF EXISTS posts; DROP TABLE IF EXISTS projects; DROP TABLE IF EXISTS users; DELETE FROM project_galleries;
+DROP TABLE IF EXISTS posts; DROP TABLE IF EXISTS projects; DROP TABLE IF EXISTS users; DELETE FROM project_galleries; DELETE FROM project_display; DELETE FROM contact_messages;
 CREATE TABLE posts (
     id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL UNIQUE, title TEXT NOT NULL,
     date TEXT NOT NULL, date_iso DATE, category TEXT, excerpt TEXT, content TEXT,

@@ -96,6 +96,17 @@ check($stub->logged === [['mensagem valida', false]]);
 check(str_contains(file_get_contents($log), 'mail indisponivel'));
 unlink($log);
 
+// Mensagens salvas no painel, inclusive quando o e-mail falha
+Database::ensureSchema($pdo);
+$_SESSION = [];
+try { $contact->send(); check(false); } catch (Error $e) { check($e->getMessage() === '200'); }
+$savedMessage = $pdo->query('SELECT * FROM contact_messages')->fetch();
+check($savedMessage['message'] === 'mensagem valida' && (int)$savedMessage['email_sent'] === 0);
+$pdo->exec("UPDATE contact_messages SET created_at = '2000-01-01 00:00:00'");
+ContactModel::prune($pdo);
+check((int)$pdo->query('SELECT COUNT(*) FROM contact_messages')->fetchColumn() === 0);
+$_SESSION = [];
+
 // E-mail: texto do visitante escapado uma única vez
 $html = (new ReflectionMethod(ContactModel::class, 'getEmailTemplate'))->invoke(new ContactModel, ['mensagem' => '<b>oi</b>'] + $_POST);
 check(str_contains($html, 'Joana D&#039;Arc') && str_contains($html, '&lt;b&gt;oi') && !str_contains($html, '&amp;'));

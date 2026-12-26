@@ -52,20 +52,23 @@ function unique_slug(PDO $pdo, string $table, string $base, ?int $ignoreId = nul
     }
 }
 
-// Apaga só arquivos locais dentro de UPLOADS_PATH que nenhum projeto ainda usa; URLs externas são ignoradas.
+// Apaga só arquivos locais dentro de UPLOADS_PATH que nenhum conteúdo ainda usa; URLs externas são ignoradas.
 function delete_upload(PDO $pdo, ?string $image): void {
     if (!$image || filter_var($image, FILTER_VALIDATE_URL)) return;
-    $stmt = $pdo->prepare("SELECT COUNT(*) FROM projects WHERE image = ?");
-    $stmt->execute([$image]);
-    if ((int)$stmt->fetchColumn() > 0 || ProjectGallery::uses($pdo, $image)) return;
-    $file = UPLOADS_PATH . '/' . basename($image);
-    if (is_file($file)) unlink($file);
+    // Imagens enviadas pela biblioteca permanecem disponíveis até serem excluídas nela.
+    if (str_starts_with(basename($image), 'media_')) return;
+    if (Media::inUse($pdo, $image)) return;
+    Media::remove($image);
 }
 
 /** Move o upload do campo $field para UPLOADS_PATH; retorna o nome do arquivo ou null (sem arquivo / erro em $errors). */
 function upload_image(string $field, string $prefix, array &$errors): ?string {
     $file = $_FILES[$field] ?? null;
     if (!$file || $file['error'] === UPLOAD_ERR_NO_FILE) return null;
+    if (in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+        $errors[] = 'Imagem muito grande. ' . Media::limitText();
+        return null;
+    }
     if ($file['error'] !== UPLOAD_ERR_OK) {
         $errors[] = 'Erro ao fazer upload da imagem.';
         return null;
@@ -85,7 +88,62 @@ function upload_image(string $field, string $prefix, array &$errors): ?string {
         $errors[] = 'Erro ao fazer upload da imagem.';
         return null;
     }
-    return $filename;
+    return Media::optimize($filename);
+}
+
+function admin_e($value): string {
+    return htmlspecialchars(is_scalar($value) ? (string)$value : '', ENT_QUOTES, 'UTF-8');
+}
+
+function admin_status($status): string {
+    return ($status ?? 'draft') === 'published' ? 'Publicado' : 'Rascunho';
+}
+
+function admin_reading_time(string $content): int {
+    $text = strip_tags(BlogMarkdown::render($content));
+    $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $words = preg_split('/\s+/u', trim($text), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    return max(1, (int)ceil(count($words) / 200));
+}
+
+function admin_upload_overflow(): bool {
+    return $_SERVER['REQUEST_METHOD'] === 'POST'
+        && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0
+        && Media::bytes((string)ini_get('post_max_size')) > 0
+        && (int)$_SERVER['CONTENT_LENGTH'] > Media::bytes((string)ini_get('post_max_size'));
+}
+
+/** Busca, filtro por status e paginação das listas do painel. */
+function admin_list(array $items, int $perPage = 10): array {
+    $q = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
+    $status = is_string($_GET['status'] ?? null) && in_array($_GET['status'], ['published', 'draft'], true) ? $_GET['status'] : '';
+    $normalize = function (string $text): string {
+        $text = mb_strtolower($text, 'UTF-8');
+        return strtr($text, ['á'=>'a','à'=>'a','â'=>'a','ã'=>'a','ä'=>'a','é'=>'e','è'=>'e','ê'=>'e','ë'=>'e','í'=>'i','ì'=>'i','î'=>'i','ï'=>'i','ó'=>'o','ò'=>'o','ô'=>'o','õ'=>'o','ú'=>'u','ù'=>'u','û'=>'u','ü'=>'u','ç'=>'c']);
+    };
+    $needle = $normalize($q);
+    $filtered = array_values(array_filter($items, function ($item) use ($needle, $status, $normalize) {
+        if ($status !== '' && ($item['status'] ?? 'draft') !== $status) return false;
+        if ($needle === '') return true;
+        $tech = $item['technologies'] ?? [];
+        $haystack = implode(' ', [$item['title'] ?? '', $item['category'] ?? '', $item['year'] ?? '', is_array($tech) ? implode(' ', $tech) : '']);
+        return str_contains($normalize($haystack), $needle);
+    }));
+    $pages = max(1, (int)ceil(count($filtered) / $perPage));
+    $page = is_scalar($_GET['page'] ?? null) ? (int)$_GET['page'] : 1;
+    $page = max(1, min($pages, $page));
+    return [
+        'items' => array_slice($filtered, ($page - 1) * $perPage, $perPage),
+        'q' => $q, 'status' => $status, 'page' => $page, 'pages' => $pages, 'total' => count($filtered),
+    ];
+}
+
+function admin_list_query(array $list, ?int $page = null): string {
+    return http_build_query(array_filter([
+        'q' => $list['q'],
+        'status' => $list['status'],
+        'page' => ($page ?? $list['page']) > 1 ? ($page ?? $list['page']) : null,
+    ], fn($v) => $v !== '' && $v !== null));
 }
 
 function project_gallery_version(array $gallery): string {
@@ -139,6 +197,19 @@ function project_gallery_from_post(array $existing, array &$errors, array &$newF
             continue;
         }
         $images[] = ['src' => $line, 'caption' => ''];
+    }
+
+    $library = $_POST['gallery_library'] ?? [];
+    if (!is_array($library)) {
+        $errors[] = 'Imagens da biblioteca inválidas.';
+        $library = [];
+    }
+    foreach ($library as $name) {
+        if (!is_string($name) || !Media::validName($name) || !is_file(UPLOADS_PATH . '/' . $name)) {
+            $errors[] = 'Uma imagem selecionada da biblioteca não existe mais.';
+            continue;
+        }
+        $images[] = ['src' => $name, 'caption' => ''];
     }
 
     $files = $_FILES['gallery_files'] ?? null;
@@ -208,7 +279,7 @@ function data_path($file) {
 function load_projects() {
     try {
         $pdo = Database::getInstance();
-        $stmt = $pdo->query("SELECT * FROM projects ORDER BY created_at DESC");
+        $stmt = $pdo->query("SELECT * FROM projects ORDER BY " . ProjectDisplay::ORDER_SQL);
         $projects = $stmt->fetchAll();
         foreach ($projects as &$p) {
             $p['technologies'] = json_decode($p['technologies'] ?? '[]', true) ?: [];

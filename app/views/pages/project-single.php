@@ -11,9 +11,11 @@
 </section>
 
 <!-- Imagem Principal -->
+<?php if (!empty($project['image'])): ?>
 <div class="project-single-cover reveal">
-    <img src="<?= $project['image_url'] ?>" alt="<?= View::escape($project['title']) ?>">
+    <img src="<?= View::escape($project['image_url']) ?>" alt="<?= View::escape($project['title']) ?>">
 </div>
+<?php endif; ?>
 
 <!-- Conteúdo -->
 <section class="project-single-content">
@@ -101,7 +103,7 @@
                 <?php foreach ($galleryImages as $i => $item): ?>
                 <button type="button" data-gallery-thumb="<?= $i ?>" aria-label="Ver imagem <?= $i + 1 ?>"
                     <?= $i === 0 ? 'aria-current="true"' : '' ?>>
-                    <img src="<?= View::escape(ProjectGallery::url($item['src'])) ?>" alt="" loading="lazy" decoding="async">
+                    <img src="<?= View::escape(Media::thumb($item['src'])) ?>" alt="" loading="lazy" decoding="async">
                 </button>
                 <?php endforeach; ?>
             </div>

@@ -22,6 +22,7 @@ if ($id) {
         $deleted = $stmt->rowCount() > 0;
         if ($deleted) {
             ProjectGallery::delete($pdo, $id);
+            ProjectDisplay::delete($pdo, $id);
         }
         $pdo->commit();
 

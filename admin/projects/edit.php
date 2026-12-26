@@ -22,6 +22,7 @@ if ($id) {
     }
 }
 
+$display = ProjectDisplay::get(Database::getInstance(), $isEdit ? $id : null);
 $originalGallery = $isEdit
     ? ProjectGallery::get(Database::getInstance(), $id)
     : ['mode' => 'grid', 'images' => []];
@@ -29,7 +30,9 @@ $originalGallery = $isEdit
 // Processar POST
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!csrf_check()) {
-        $errors[] = 'Token inválido. Tente novamente.';
+        $errors[] = admin_upload_overflow()
+            ? 'O envio excedeu o tamanho permitido. ' . Media::limitText()
+            : 'Token inválido. Tente novamente.';
         goto render;
     }
 
@@ -52,6 +55,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!valid_project_url($url))
         $errors[] = 'URL inválida: use um endereço http:// ou https://.';
 
+    if (isset($_POST['display_present'])) {
+        $order = $_POST['sort_order'] ?? '0';
+        $order = $order === '' ? '0' : $order;
+        if (!is_string($order) || !ctype_digit($order) || (int)$order > 99999) {
+            $errors[] = 'A ordem do projeto deve ser um número entre 0 e 99999.';
+        } else {
+            $display = ['featured' => !empty($_POST['featured']) ? 1 : 0, 'sort_order' => (int)$order];
+        }
+    }
+
     $newGalleryFiles = [];
     $gallery = $originalGallery;
     if (empty($errors)) {
@@ -65,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!empty($errors)) {
         foreach ($newGalleryFiles as $file) {
-            @unlink(UPLOADS_PATH . '/' . $file);
+            Media::remove($file);
         }
     }
 
@@ -109,6 +122,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $id = $pdo->lastInsertId();
             }
             ProjectGallery::save($pdo, $id, $gallery);
+            ProjectDisplay::save($pdo, $id, $display['featured'], $display['sort_order']);
+            Seo::save(seo_fields_from_post("project.$id"));
             $pdo->commit();
             $projectSaved = true;
 
@@ -122,7 +137,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
 
-            Seo::save(seo_fields_from_post("project.$id"));
+            $_SESSION['admin_saved_form'] = 'projects:' . ($isEdit ? $id : 'new');
             $_SESSION['flash'] = ['type' => 'success', 'msg' => 'Projeto salvo com sucesso.'];
             header('Location: ' . admin_url('projects/index.php'));
             exit;
@@ -132,7 +147,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $pdo->rollBack();
                 }
                 foreach ($newGalleryFiles as $file) {
-                    @unlink(UPLOADS_PATH . '/' . $file);
+                    Media::remove($file);
+                }
+                if ($uploaded) {
+                    Media::remove($image);
                 }
                 if (!$isEdit) {
                     $id = null;
@@ -169,39 +187,58 @@ include dirname(__DIR__) . '/partials/header.php';
     <div class="admin-alert error"><?= implode('<br>', array_map('htmlspecialchars', $errors)) ?></div>
 <?php endif; ?>
 
-<form method="POST" class="admin-form" enctype="multipart/form-data">
+<form method="POST" class="admin-form" enctype="multipart/form-data" data-autosave="projects:<?= $isEdit ? (int)$id : 'new' ?>">
     <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
 
     <div class="form-grid-2">
         <div class="form-group">
-            <label>Título *</label>
-            <input type="text" name="title" value="<?= htmlspecialchars($project['title'] ?? '') ?>" required>
+            <label for="project-title">Título *</label>
+            <input type="text" id="project-title" name="title" value="<?= htmlspecialchars($project['title'] ?? '') ?>" required>
         </div>
         <div class="form-group">
-            <label>Categoria *</label>
-            <input type="text" name="category" placeholder="Ex: Web Design / Development"
+            <label for="project-category">Categoria *</label>
+            <input type="text" id="project-category" name="category" placeholder="Ex: Web Design / Development"
                 value="<?= htmlspecialchars($project['category'] ?? '') ?>" required>
         </div>
         <div class="form-group">
-            <label>Ano</label>
-            <input type="text" name="year" value="<?= htmlspecialchars($project['year'] ?? date('Y')) ?>">
+            <label for="project-year">Ano</label>
+            <input type="text" id="project-year" name="year" value="<?= htmlspecialchars($project['year'] ?? date('Y')) ?>">
         </div>
         <div class="form-group">
-            <label>Status</label>
-            <select name="status">
-                <option value="published" <?= ($project['status'] ?? 'published') === 'published' ? 'selected' : '' ?>>
+            <label for="project-status">Status</label>
+            <select id="project-status" name="status">
+                <option value="published" <?= ($project['status'] ?? ($isEdit ? 'published' : 'draft')) === 'published' ? 'selected' : '' ?>>
                     Publicado</option>
-                <option value="draft" <?= ($project['status'] ?? '') === 'draft' ? 'selected' : '' ?>>Rascunho</option>
+                <option value="draft" <?= ($project['status'] ?? ($isEdit ? 'published' : 'draft')) === 'draft' ? 'selected' : '' ?>>Rascunho</option>
             </select>
         </div>
     </div>
 
+    <fieldset class="form-group gallery-admin">
+        <legend>Exibição no site</legend>
+        <input type="hidden" name="display_present" value="1">
+        <label class="form-check">
+            <input type="checkbox" name="featured" value="1" <?= $display['featured'] ? 'checked' : '' ?>>
+            <span>Destacar este projeto <small>Projetos em destaque aparecem primeiro na página inicial e na lista de projetos.</small></span>
+        </label>
+        <label for="sort_order">Ordem de exibição</label>
+        <input type="number" id="sort_order" name="sort_order" min="0" max="99999"
+            value="<?= (int)($_SERVER['REQUEST_METHOD'] === 'POST' && is_scalar($_POST['sort_order'] ?? null) ? $_POST['sort_order'] : $display['sort_order']) ?>">
+        <small>Números menores aparecem primeiro. Use 0 para ordenar automaticamente pela data de criação, depois dos projetos com ordem definida.</small>
+    </fieldset>
+
     <div class="form-group">
-        <label>Imagem (nome do arquivo ou URL)</label>
-        <input type="text" name="image" placeholder="https://... ou projeto.avif"
-            value="<?= htmlspecialchars($project['image'] ?? '') ?>" style="margin-bottom: 8px;">
-        <input type="file" name="image_file" accept="image/*">
-        <small>Faça upload de uma nova imagem ou deixe em branco para manter a URL/nome especificado acima.</small>
+        <label for="project-image">Imagem (nome do arquivo ou URL)</label>
+        <?php $cover = is_string($project['image'] ?? null) ? $project['image'] : ''; ?>
+        <img class="cover-preview" data-cover-preview alt="Prévia da imagem principal"
+            <?php if ($cover !== ''): ?>src="<?= admin_e(ProjectGallery::url($cover)) ?>"<?php else: ?>hidden<?php endif; ?>>
+        <input type="text" id="project-image" name="image" placeholder="https://... ou projeto.avif"
+            value="<?= admin_e($cover) ?>" style="margin-bottom: 8px;">
+        <input type="file" name="image_file" accept="image/*" aria-label="Enviar imagem principal">
+        <div class="media-actions">
+            <button type="button" class="btn-sm" data-media-pick="image">Escolher da biblioteca</button>
+        </div>
+        <small>Faça upload de uma nova imagem ou deixe em branco para manter a URL/nome especificado acima. <?= Media::limitText() ?></small>
     </div>
 
     <?php
@@ -255,7 +292,23 @@ include dirname(__DIR__) . '/partials/header.php';
         <div class="gallery-admin-add">
             <label for="gallery_files">Adicionar imagens</label>
             <input type="file" id="gallery_files" name="gallery_files[]" accept="image/jpeg,image/png,image/gif,image/webp,image/avif" multiple>
-            <small>Selecione uma ou mais imagens. Limite de <?= ProjectGallery::MAX_IMAGES ?> imagens por projeto.</small>
+            <small>Selecione uma ou mais imagens. Limite de <?= ProjectGallery::MAX_IMAGES ?> imagens por projeto. <?= Media::limitText() ?></small>
+            <div class="media-actions">
+                <button type="button" class="btn-sm" data-media-pick="gallery">Escolher da biblioteca</button>
+            </div>
+            <div class="media-selected" data-gallery-library>
+                <?php if ($galleryRetry && is_array($_POST['gallery_library'] ?? null)): ?>
+                    <?php foreach ($_POST['gallery_library'] as $libraryImage): ?>
+                        <?php if (is_string($libraryImage) && Media::validName($libraryImage)): ?>
+                        <span class="media-selected-item">
+                            <input type="hidden" name="gallery_library[]" value="<?= admin_e($libraryImage) ?>">
+                            <img src="<?= admin_e(Media::thumb($libraryImage)) ?>" alt="">
+                            <button type="button" class="btn-sm" data-remove-library aria-label="Remover <?= admin_e($libraryImage) ?>">×</button>
+                        </span>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </div>
         </div>
 
         <div class="gallery-admin-add">
@@ -266,24 +319,24 @@ include dirname(__DIR__) . '/partials/header.php';
     </fieldset>
 
     <div class="form-group">
-        <label>URL do Projeto (opcional)</label>
-        <input type="url" name="url" placeholder="https://..." value="<?= htmlspecialchars($project['url'] ?? '') ?>">
+        <label for="project-url">URL do Projeto (opcional)</label>
+        <input type="url" id="project-url" name="url" placeholder="https://..." value="<?= htmlspecialchars($project['url'] ?? '') ?>">
     </div>
 
     <div class="form-group">
-        <label>Descrição Curta (aparece no card da listagem)</label>
-        <textarea name="description" rows="3"><?= htmlspecialchars($project['description'] ?? '') ?></textarea>
+        <label for="project-description">Descrição Curta (aparece no card da listagem)</label>
+        <textarea id="project-description" name="description" rows="3"><?= htmlspecialchars($project['description'] ?? '') ?></textarea>
     </div>
 
     <div class="form-group">
-        <label>Descrição Completa (aparece na página do projeto)</label>
-        <textarea name="long_description"
+        <label for="project-long_description">Descrição Completa (aparece na página do projeto)</label>
+        <textarea id="project-long_description" name="long_description"
             rows="6"><?= htmlspecialchars($project['long_description'] ?? '') ?></textarea>
     </div>
 
     <div class="form-group">
-        <label>Tecnologias (separadas por vírgula)</label>
-        <input type="text" name="technologies" placeholder="React, PHP, PostgreSQL"
+        <label for="project-technologies">Tecnologias (separadas por vírgula)</label>
+        <input type="text" id="project-technologies" name="technologies" placeholder="React, PHP, PostgreSQL"
             value="<?= htmlspecialchars(implode(', ', $project['technologies'] ?? [])) ?>">
     </div>
 

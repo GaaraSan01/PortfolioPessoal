@@ -39,6 +39,9 @@
                     <div class="line-bg"></div>
                 </div>
                 
+                <p class="contact-privacy" style="font-size: .85rem; line-height: 1.5; margin: 0 0 1rem; color: var(--text-muted);">
+                    Seus dados serão usados para responder a esta mensagem e ficarão armazenados no site por até <?= ContactModel::RETENTION_DAYS ?> dias.
+                </p>
                 <button type="submit" class="submit-btn hover-trigger">
                     <span class="btn-text">ENVIAR MENSAGEM</span>
                     <span class="btn-icon">

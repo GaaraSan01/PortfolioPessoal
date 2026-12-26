@@ -79,6 +79,21 @@ class Database {
             mode VARCHAR(10) NOT NULL DEFAULT 'grid',
             images TEXT
         )");
+        $pdo->exec("CREATE TABLE IF NOT EXISTS project_display (
+            project_id INT NOT NULL PRIMARY KEY,
+            featured INT NOT NULL DEFAULT 0,
+            sort_order INT NOT NULL DEFAULT 0
+        )");
+        $pdo->exec("CREATE TABLE IF NOT EXISTS contact_messages (
+            id $id,
+            name VARCHAR(191) NOT NULL,
+            email VARCHAR(255) NOT NULL,
+            phone VARCHAR(50) NOT NULL,
+            message TEXT,
+            email_sent INT NOT NULL DEFAULT 0,
+            is_read INT NOT NULL DEFAULT 0,
+            created_at VARCHAR(19) NOT NULL
+        )");
         $pdo->exec("CREATE TABLE IF NOT EXISTS settings (name VARCHAR(191) NOT NULL PRIMARY KEY, value TEXT)");
         $pdo->exec("CREATE TABLE IF NOT EXISTS login_attempts (ip VARCHAR(64) NOT NULL, attempted_at INTEGER NOT NULL)");
     }

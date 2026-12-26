@@ -8,6 +8,7 @@
     RewriteCond %{REQUEST_URI} !^/admin/projects/
     RewriteCond %{REQUEST_URI} !^/admin/posts/
     RewriteCond %{REQUEST_URI} !^/admin/seo/
+    RewriteCond %{REQUEST_URI} !^/admin/(status|media|messages|backup|account)\.php$
     RewriteRule \.php$ - [F,L]
 </IfModule>
 

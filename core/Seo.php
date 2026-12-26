@@ -65,22 +65,25 @@ class Seo
     public static function save(array $values): void
     {
         $pdo = Database::getInstance();
-        self::ensureTable($pdo);
+        // DDL no MySQL confirma a transação em andamento.
+        if (!$pdo->inTransaction()) self::ensureTable($pdo);
         $del = $pdo->prepare("DELETE FROM settings WHERE name = ?");
         $ins = $pdo->prepare("INSERT INTO settings (name, value) VALUES (?, ?)");
-        $pdo->beginTransaction();
+        $ownTransaction = !$pdo->inTransaction();
+        if ($ownTransaction) $pdo->beginTransaction();
         try {
             foreach ($values as $name => $value) {
                 $value = trim((string)$value);
                 $del->execute([$name]);
                 if ($value !== '') $ins->execute([$name, $value]);
             }
-            $pdo->commit();
+            if ($ownTransaction) $pdo->commit();
         } catch (Exception $e) {
-            $pdo->rollBack();
+            if ($ownTransaction && $pdo->inTransaction()) $pdo->rollBack();
             throw $e;
+        } finally {
+            self::$cache = null;
         }
-        self::$cache = null;
     }
 
     public static function deletePrefix(string $prefix): void
