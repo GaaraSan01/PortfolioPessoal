@@ -176,4 +176,52 @@ try {
     @unlink($backupPath);
 }
 
+// Restauração de backup em um banco vazio
+if (class_exists(ZipArchive::class) && function_exists('imagepng')) {
+    $restoreDb = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+    Database::ensureSchema($restoreDb);
+    $restoreDb->exec("INSERT INTO users (username, password_hash) VALUES ('admin', 'hash')");
+    $restoreImage = 'restore-' . bin2hex(random_bytes(4)) . '.png';
+    $restorePath = tempnam(sys_get_temp_dir(), 'restore');
+    $makeBackup = function (array $extra = []) use ($restorePath, $restoreImage): void {
+        $im = imagecreatetruecolor(10, 10);
+        ob_start();
+        imagepng($im);
+        $png = ob_get_clean();
+        @unlink($restorePath);
+        $zip = new ZipArchive();
+        $zip->open($restorePath, ZipArchive::CREATE);
+        $zip->addFromString('database.json', json_encode(['tables' => [
+            'projects' => [['id' => 7, 'slug' => 'restaurado', 'title' => 'Restaurado', 'image' => $restoreImage, 'status' => 'published']],
+            'project_galleries' => [['project_id' => 7, 'mode' => 'slider', 'images' => json_encode([['src' => $restoreImage, 'caption' => 'Imagem']])]],
+        ]]));
+        $zip->addFromString('uploads/' . $restoreImage, $png);
+        foreach ($extra as $name => $content) $zip->addFromString($name, $content);
+        $zip->close();
+    };
+    $fails = function () use ($restoreDb, $restorePath): bool {
+        try { Backup::restore($restoreDb, $restorePath); return false; }
+        catch (DomainException $e) { return true; }
+    };
+    try {
+        $makeBackup(['uploads/malicioso.php' => '<?php echo 1;']);
+        check($fails());
+        $makeBackup(['uploads/../fora.png' => 'x']);
+        check($fails());
+        check((int)$restoreDb->query('SELECT COUNT(*) FROM projects')->fetchColumn() === 0);
+
+        $makeBackup();
+        Backup::restore($restoreDb, $restorePath);
+        check($restoreDb->query('SELECT title FROM projects WHERE id = 7')->fetchColumn() === 'Restaurado');
+        check(ProjectGallery::get($restoreDb, 7)['mode'] === 'slider');
+        check(is_file(UPLOADS_PATH . '/' . $restoreImage));
+        check($restoreDb->query('SELECT username FROM users')->fetchColumn() === 'admin');
+        check($fails()); // não sobrescreve um site com conteúdo
+        check(is_file(UPLOADS_PATH . '/' . $restoreImage));
+    } finally {
+        @unlink($restorePath);
+        @unlink(UPLOADS_PATH . '/' . $restoreImage);
+    }
+}
+
 echo "OK ($n checks)\n";

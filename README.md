@@ -354,8 +354,21 @@ nano .env
 # Suba os containers
 docker-compose up -d
 
-# Acesse em http://localhost:8080
+# Acesse em http://localhost:8000
 ```
+
+### Deploy no Coolify com MariaDB
+
+1. No Coolify, crie uma aplicação a partir deste repositório e escolha **Compose** como estratégia de build.
+2. Defina **Docker Compose Location** como `/docker-compose.coolify.yml`.
+3. Em **Domains**, configure o domínio do serviço `app` na porta `80`.
+4. Faça o deploy. O Coolify gera automaticamente as senhas do banco, a chave secreta e a senha inicial do administrador.
+5. Em **Environment Variables**, consulte `SERVICE_PASSWORD_ADMIN` para obter a senha inicial. O usuário padrão é `admin`; para usar outros valores, preencha `ADMIN_USERNAME` e `ADMIN_PASSWORD` antes do primeiro deploy.
+6. Para trazer o conteúdo existente, entre em `/admin`, abra **Backup** e envie o ZIP baixado anteriormente do painel. A restauração recupera os dados e as imagens e só funciona em um site ainda sem conteúdo.
+
+As tabelas são criadas automaticamente. O banco MariaDB e as imagens ficam em volumes persistentes, e somente o serviço `app` é publicado pelo proxy do Coolify. O endereço do site é obtido do domínio configurado; `BASE_URL` é opcional e permite substituí-lo. Para enviar e-mails pelo formulário de contato, preencha as variáveis `EMAIL_*` e `SMTP_*`.
+
+O arquivo `docker-compose.yml` continua disponível para desenvolvimento local.
 
 ### Sem Docker
 

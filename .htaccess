@@ -104,7 +104,7 @@ Options +FollowSymLinks
 </FilesMatch>
 
 # Proteger arquivos de infraestrutura e dependências
-<FilesMatch "^(Dockerfile|docker-compose\.yml|composer\.json|composer\.lock|package\.json|package-lock\.json)$">
+<FilesMatch "^(Dockerfile|docker-compose(\.[a-z0-9-]+)?\.yml|composer\.json|composer\.lock|package\.json|package-lock\.json)$">
     Order allow,deny
     Deny from all
 </FilesMatch>

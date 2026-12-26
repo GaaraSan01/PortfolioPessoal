@@ -764,24 +764,63 @@ body.loaded .preloader {
         grid-template-columns: 1fr;
     }
 
-    .project-item {
-        display: flex;
-        flex-wrap: wrap;
-        row-gap: 0.75rem;
+    .projects-section {
+        padding: 4rem 0;
     }
 
-    /* Título na linha inteira; categoria e seta dividem a linha de baixo */
+    .projects-section .section-title {
+        margin-bottom: 2rem;
+    }
+
+    .project-item,
+    .project-item:hover {
+        display: grid;
+        grid-template-columns: 104px minmax(0, 1fr);
+        grid-template-areas:
+            "thumb details"
+            "thumb category";
+        gap: 0.35rem 0.85rem;
+        padding: 1rem 0;
+    }
+
     .project-details {
-        flex: 1 1 100%;
+        grid-area: details;
+        align-self: end;
+        min-width: 0;
+    }
+
+    .project-details h3 {
+        font-size: 1.15rem;
+        line-height: 1.3;
+        margin-top: 0.2rem;
+        overflow-wrap: anywhere;
+    }
+
+    .project-num {
+        font-size: 0.8rem;
+    }
+
+    .project-category {
+        grid-area: category;
+        align-self: start;
+        font-size: 0.75rem;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+    .project-item .arrow-btn {
+        display: none;
     }
 
     .project-thumb {
+        grid-area: thumb;
         display: block;
-        width: 100%;
-        aspect-ratio: 16 / 9;
+        width: 104px;
+        height: 80px;
         object-fit: cover;
+        object-position: top left;
         border-radius: 4px;
-        margin-bottom: 1.5rem;
+        margin: 0;
         background: var(--bg-secondary);
     }
 }
