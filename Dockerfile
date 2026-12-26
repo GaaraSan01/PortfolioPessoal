@@ -8,14 +8,19 @@ RUN a2enmod rewrite headers expires deflate
 
 # Instala extensões do PHP recomendadas (opcional, mas comum para projetos PHP)
 # Adicione outras extensões aqui se precisar (ex: pdo_mysql, gd)
-RUN apt-get update && apt-get install -y --no-install-recommends libjpeg62-turbo-dev libpng-dev libwebp-dev \
+RUN apt-get update && apt-get install -y --no-install-recommends libjpeg62-turbo-dev libpng-dev libwebp-dev libzip-dev \
     && docker-php-ext-configure gd --with-jpeg --with-webp \
-    && docker-php-ext-install pdo pdo_mysql gd
+    && docker-php-ext-install pdo pdo_mysql gd zip
 
 # E-mail: a imagem não tem sendmail, então o mail() do PHP sai por SMTP via msmtp (variáveis SMTP_*)
 RUN apt-get update && apt-get install -y --no-install-recommends msmtp ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY docker/sendmail /usr/sbin/sendmail
 RUN chmod 755 /usr/sbin/sendmail
+
+# O .htaccess contém as rotas e as regras de segurança do site
+COPY docker/apache.conf /etc/apache2/conf-available/portfolio.conf
+RUN a2enconf portfolio \
+    && printf 'upload_max_filesize=20M\npost_max_size=25M\nmemory_limit=256M\ndisplay_errors=Off\n' > /usr/local/etc/php/conf.d/portfolio.ini
 
 # Define o diretório de trabalho
 WORKDIR /var/www/html

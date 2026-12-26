@@ -1,0 +1,16 @@
+.git
+.gitignore
+.github
+.env
+.env.*
+**/*.log
+**/*.sqlite
+**/*.sqlite-*
+/app/data/*.json
+/public/uploads/*
+!/public/uploads/.gitkeep
+/vendor
+/node_modules
+*.zip
+*.bak
+*.backup

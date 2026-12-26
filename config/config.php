@@ -22,7 +22,7 @@ loadEnv(ROOT . '/.env');
 $mailtTo = getenv('EMAIL_TO');
 $mailFrom = getenv('EMAIL_FROM');
 $chaveKey = getenv('SECRET_KEY');
-$baseUrl = getenv('BASE_URL');
+$baseUrl = rtrim((string)getenv('BASE_URL'), '/');
 $environment = getenv('ENVIRONMENT');
 
 
@@ -88,7 +88,8 @@ ini_set('session.use_only_cookies', 1);
 ini_set('session.use_strict_mode', 1);
 ini_set('session.cookie_samesite', 'Lax');
 
-if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') {
+// Atrás do proxy do Coolify, o HTTPS termina antes de chegar ao Apache.
+if ((isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') || str_starts_with(BASE_URL, 'https://')) {
     ini_set('session.cookie_secure', 1);
 } else {
     ini_set('session.cookie_secure', 0); // Garante 0 para localhost/HTTP

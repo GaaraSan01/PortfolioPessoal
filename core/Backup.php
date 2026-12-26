@@ -50,6 +50,124 @@ class Backup
         }
     }
 
+    private const COLUMNS = [
+        'projects' => ['id', 'slug', 'title', 'category', 'year', 'image', 'description', 'long_description', 'technologies', 'url', 'status', 'created_at'],
+        'posts' => ['id', 'slug', 'title', 'date', 'date_iso', 'excerpt', 'content', 'reading_time', 'status', 'created_at'],
+        'project_galleries' => ['project_id', 'mode', 'images'],
+        'project_display' => ['project_id', 'featured', 'sort_order'],
+        'settings' => ['name', 'value'],
+        'contact_messages' => ['id', 'name', 'email', 'phone', 'message', 'email_sent', 'is_read', 'created_at'],
+    ];
+
+    /** Restaura um backup somente em um site sem conteúdo, preservando a conta de administrador. */
+    public static function restore(PDO $pdo, string $path): void
+    {
+        if (!class_exists(ZipArchive::class)) {
+            throw new DomainException('O servidor precisa da extensão ZIP do PHP para restaurar backups.');
+        }
+        $zip = new ZipArchive();
+        if ($zip->open($path) !== true) {
+            throw new DomainException('Não foi possível abrir o arquivo ZIP.');
+        }
+        $lock = null;
+        $written = [];
+        try {
+            $files = [];
+            $total = 0;
+            if ($zip->numFiles > 5000) throw new DomainException('O backup contém arquivos demais.');
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $entry = $zip->statIndex($i);
+                if (!$entry) throw new DomainException('Backup inválido.');
+                $name = $entry['name'];
+                $total += $entry['size'];
+                if ($total > 100 * 1024 * 1024) throw new DomainException('O conteúdo do backup excede 100 MB.');
+                if ($name === 'uploads/' || $name === 'uploads/thumbs/' || $name === 'uploads/.gitkeep') continue;
+                if ($name === 'database.json') continue;
+                if (!preg_match('~^uploads/(?:thumbs/)?([^/\\\\]+)$~D', $name, $m) || !Media::validName($m[1])) {
+                    throw new DomainException('O backup contém um arquivo não permitido.');
+                }
+                $relative = substr($name, strlen('uploads/'));
+                if (isset($files[$relative])) throw new DomainException('O backup contém arquivos duplicados.');
+                $files[$relative] = $i;
+            }
+
+            $dbEntry = $zip->statName('database.json');
+            if (!$dbEntry || $dbEntry['size'] > 20 * 1024 * 1024) {
+                throw new DomainException('O arquivo database.json está ausente ou é grande demais.');
+            }
+            $data = json_decode((string)$zip->getFromName('database.json'), true);
+            $tables = $data['tables'] ?? null;
+            if (!is_array($tables)) throw new DomainException('Os dados do backup são inválidos.');
+            foreach ($tables as $table => $rows) {
+                if (!isset(self::COLUMNS[$table]) || !is_array($rows)) {
+                    throw new DomainException('O backup contém uma tabela inválida.');
+                }
+                foreach ($rows as $row) {
+                    if (!is_array($row) || !$row) throw new DomainException('O backup contém um registro inválido.');
+                    foreach ($row as $column => $value) {
+                        if (!in_array($column, self::COLUMNS[$table], true)
+                            || !(is_string($value) || is_int($value) || is_float($value) || $value === null)) {
+                            throw new DomainException('O backup contém um campo inválido.');
+                        }
+                    }
+                }
+            }
+
+            $lock = @fopen(UPLOADS_PATH, 'r');
+            if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) {
+                throw new DomainException('Não foi possível iniciar a restauração. Tente novamente.');
+            }
+
+            $pdo->beginTransaction();
+            foreach (array_keys(self::COLUMNS) as $table) {
+                if ((int)$pdo->query("SELECT COUNT(*) FROM `$table`")->fetchColumn() > 0) {
+                    throw new DomainException('A restauração só pode ser feita em um site sem conteúdo. Os dados atuais foram preservados.');
+                }
+                foreach ($tables[$table] ?? [] as $row) {
+                    $columns = implode(', ', array_map(fn($c) => "`$c`", array_keys($row)));
+                    $marks = implode(', ', array_fill(0, count($row), '?'));
+                    $pdo->prepare("INSERT INTO `$table` ($columns) VALUES ($marks)")->execute(array_values($row));
+                }
+            }
+
+            foreach ($files as $relative => $index) {
+                $content = $zip->getFromIndex($index);
+                if ($content === false || @getimagesizefromstring($content) === false) {
+                    throw new DomainException('O backup contém uma imagem inválida.');
+                }
+                $target = UPLOADS_PATH . '/' . $relative;
+                $dir = dirname($target);
+                if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
+                    throw new RuntimeException('Não foi possível criar a pasta de imagens.');
+                }
+                if (is_link($dir) || is_link($target)) {
+                    throw new DomainException('Caminho de imagem inválido.');
+                }
+                if (file_exists($target)) {
+                    if (is_file($target) && hash_file('sha256', $target) === hash('sha256', $content)) continue;
+                    throw new DomainException('Já existe uma imagem diferente com o nome ' . basename($relative) . '.');
+                }
+                $out = @fopen($target, 'xb');
+                if (!$out) throw new RuntimeException('Não foi possível gravar uma imagem.');
+                $written[] = $target;
+                $ok = fwrite($out, $content) === strlen($content);
+                fclose($out);
+                if (!$ok) throw new RuntimeException('Não foi possível gravar uma imagem.');
+            }
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            foreach ($written as $file) @unlink($file);
+            throw $e;
+        } finally {
+            $zip->close();
+            if ($lock) {
+                flock($lock, LOCK_UN);
+                fclose($lock);
+            }
+        }
+    }
+
     private function __construct(string $path)
     {
         $this->file = fopen($path, 'wb');
