@@ -58,6 +58,10 @@
     <link rel="stylesheet" href="<?= asset('css/blog-tabs.css') ?>">
     <?php endif; ?>
 
+    <?php if (!empty($gallery['images'])): ?>
+    <link rel="stylesheet" href="<?= asset('css/project-gallery.css') ?>">
+    <?php endif; ?>
+
     <!-- Structured Data (Schema.org) -->
     <script type="application/ld+json"><?= Seo::personJsonLd() ?></script>
 </head>
@@ -93,6 +97,9 @@
     <script src="<?= asset('js/main.js') ?>"></script>
     <?php if (!empty($post)): ?>
     <script src="<?= asset('js/blog-tabs.js') ?>"></script>
+    <?php endif; ?>
+    <?php if (!empty($gallery['images'])): ?>
+    <script src="<?= asset('js/project-gallery.js') ?>"></script>
     <?php endif; ?>
 </body>
 </html>

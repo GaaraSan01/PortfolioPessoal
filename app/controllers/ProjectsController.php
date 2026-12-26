@@ -41,8 +41,10 @@ class ProjectsController extends Controller
         }
 
         $project = $this->withImageUrl($project);
+        $gallery = ProjectGallery::get(Database::getInstance(), $project['id']);
 
         $data = [
+            'gallery'         => $gallery,
             'title'           => $project['title'] . ' | Projetos',
             'seoKey'          => 'project.' . $project['id'],
             'ogImage'         => $project['image'] ?? '',

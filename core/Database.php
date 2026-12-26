@@ -74,6 +74,11 @@ class Database {
             status TEXT DEFAULT 'draft',
             created_at TEXT DEFAULT CURRENT_TIMESTAMP
         )");
+        $pdo->exec("CREATE TABLE IF NOT EXISTS project_galleries (
+            project_id INT NOT NULL PRIMARY KEY,
+            mode VARCHAR(10) NOT NULL DEFAULT 'grid',
+            images TEXT
+        )");
         $pdo->exec("CREATE TABLE IF NOT EXISTS settings (name VARCHAR(191) NOT NULL PRIMARY KEY, value TEXT)");
         $pdo->exec("CREATE TABLE IF NOT EXISTS login_attempts (ip VARCHAR(64) NOT NULL, attempted_at INTEGER NOT NULL)");
     }

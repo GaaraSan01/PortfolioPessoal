@@ -57,7 +57,7 @@ function delete_upload(PDO $pdo, ?string $image): void {
     if (!$image || filter_var($image, FILTER_VALIDATE_URL)) return;
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM projects WHERE image = ?");
     $stmt->execute([$image]);
-    if ((int)$stmt->fetchColumn() > 0) return;
+    if ((int)$stmt->fetchColumn() > 0 || ProjectGallery::uses($pdo, $image)) return;
     $file = UPLOADS_PATH . '/' . basename($image);
     if (is_file($file)) unlink($file);
 }
@@ -70,11 +70,11 @@ function upload_image(string $field, string $prefix, array &$errors): ?string {
         $errors[] = 'Erro ao fazer upload da imagem.';
         return null;
     }
-    $filename = uniqid($prefix) . '_' . preg_replace('/[^a-zA-Z0-9.\-_]/', '', basename($file['name']));
+    $filename = uniqid($prefix) . bin2hex(random_bytes(3)) . '_' . preg_replace('/[^a-zA-Z0-9.\-_]/', '', basename($file['name']));
     $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
     $finfo = finfo_open(FILEINFO_MIME_TYPE);
     $mime = finfo_file($finfo, $file['tmp_name']);
-    finfo_close($finfo);
+    unset($finfo);
 
     if (!in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif'], true) || strpos($mime, 'image/') !== 0) {
         $errors[] = 'Apenas arquivos de imagem são permitidos (JPG, PNG, GIF, WEBP, AVIF).';
@@ -86,6 +86,94 @@ function upload_image(string $field, string $prefix, array &$errors): ?string {
         return null;
     }
     return $filename;
+}
+
+function project_gallery_version(array $gallery): string {
+    return hash('sha256', json_encode($gallery));
+}
+
+/** Monta a galeria enviada pelo formulário. As imagens existentes são identificadas pela posição salva. */
+function project_gallery_from_post(array $existing, array &$errors, array &$newFiles): array {
+    if (empty($_POST['gallery_present'])) return $existing;
+
+    $mode = $_POST['gallery_mode'] ?? 'grid';
+    if (!in_array($mode, ['grid', 'slider'], true)) {
+        $errors[] = 'Formato de exibição da galeria inválido.';
+        $mode = 'grid';
+    }
+
+    if (($_POST['gallery_version'] ?? '') !== project_gallery_version($existing)) {
+        $errors[] = 'A galeria foi alterada em outra página. Recarregue o projeto e tente novamente.';
+        return $existing;
+    }
+
+    $captions = is_array($_POST['gallery_caption'] ?? null) ? $_POST['gallery_caption'] : [];
+    $orders = is_array($_POST['gallery_order'] ?? null) ? $_POST['gallery_order'] : [];
+    $remove = is_array($_POST['gallery_remove'] ?? null) ? $_POST['gallery_remove'] : [];
+    $images = [];
+
+    foreach ($existing['images'] as $i => $item) {
+        if (!empty($remove[$i])) continue;
+        $caption = $captions[$i] ?? ($item['caption'] ?? '');
+        $caption = is_string($caption) ? trim($caption) : '';
+        if (mb_strlen($caption, 'UTF-8') > 200) {
+            $errors[] = 'A legenda de cada imagem pode ter até 200 caracteres.';
+        }
+        $item['caption'] = $caption;
+        $order = $orders[$i] ?? ($i + 1);
+        $images[] = ['item' => $item, 'order' => is_scalar($order) ? (int)$order : $i + 1, 'index' => $i];
+    }
+    usort($images, fn($a, $b) => [$a['order'], $a['index']] <=> [$b['order'], $b['index']]);
+    $images = array_column($images, 'item');
+
+    $urls = $_POST['gallery_urls'] ?? '';
+    if (!is_string($urls)) {
+        $errors[] = 'URLs da galeria inválidas.';
+        $urls = '';
+    }
+    foreach (preg_split('/\R/', $urls) as $line) {
+        $line = trim($line);
+        if ($line === '') continue;
+        if (!ProjectGallery::isExternal($line) || strlen($line) > 2000) {
+            $errors[] = 'URL de imagem inválida: use um endereço http:// ou https:// com até 2000 caracteres.';
+            continue;
+        }
+        $images[] = ['src' => $line, 'caption' => ''];
+    }
+
+    $files = $_FILES['gallery_files'] ?? null;
+    $pending = [];
+    if ($files && is_array($files['name'] ?? null)) {
+        foreach ($files['name'] as $i => $name) {
+            $error = $files['error'][$i] ?? UPLOAD_ERR_NO_FILE;
+            if ($error === UPLOAD_ERR_NO_FILE) continue;
+            $pending[] = [
+                'name' => $name,
+                'type' => $files['type'][$i] ?? '',
+                'tmp_name' => $files['tmp_name'][$i] ?? '',
+                'error' => $error,
+                'size' => $files['size'][$i] ?? 0,
+            ];
+        }
+    }
+
+    if (count($images) + count($pending) > ProjectGallery::MAX_IMAGES) {
+        $errors[] = 'Cada projeto pode ter até ' . ProjectGallery::MAX_IMAGES . ' imagens na galeria.';
+    }
+
+    if (empty($errors)) {
+        foreach ($pending as $file) {
+            $_FILES['_gallery_upload'] = $file;
+            $uploaded = upload_image('_gallery_upload', 'gal_', $errors);
+            unset($_FILES['_gallery_upload']);
+            if ($uploaded) {
+                $newFiles[] = $uploaded;
+                $images[] = ['src' => $uploaded, 'caption' => ''];
+            }
+        }
+    }
+
+    return ['mode' => $mode, 'images' => $images];
 }
 
 /** Lê os campos de SEO de um post/projeto do formulário. */
